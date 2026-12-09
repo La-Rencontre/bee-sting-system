@@ -1,0 +1,28 @@
+schema_version: "1.0"
+description: "本地静态只读原始语料路径配置模板（复制为 config/sources.local.yaml 并填入真实本机只读路径；local 文件已加入 .gitignore）"
+
+read_only: true
+
+sources:
+  elmo_desktop_root: "/path/to/ElmoLibrary"
+  elmo_site_data_dir: "/path/to/ElmoLibrary/site/data"
+  elmo_gfl1_main_txt_zip: "/path/to/elmo_gfl1_main_txt.zip"
+  elmo_gfl1_doll_txt_zip: "/path/to/elmo_gfl1_doll_txt.zip"
+
+  artbook_v1_cn_scan_pdf: "/path/to/格里芬内部档案设定集1OCR.pdf"
+  artbook_v1_en_docx: "/path/to/Confidential Files.docx"
+  artbook_v2_en_zip: "/path/to/Confidential Files 2.zip"
+  artbook_v2_cn_ocr_pdf: "/path/to/少女前线官方公式设定集2内部机密档案单页OCR版.pdf"
+  artbook_v2_cn_scan_zip: "/path/to/少女前线官方公式设定集2 内部机密档案.zip"
+  artbook_v3_cn_scan_pdf: "/path/to/高清扫描-少前设3机密档案.pdf"
+
+  bakery_girl_en_docx: "/path/to/Bakery Girl.docx"
+  leaks_zip: "/path/to/少前泄露废案.zip"
+  timeline_cleaned_json: "/path/to/girls_frontline_timeline_cleaned.json"
+  worldbuilding_plan_docx: "/path/to/少女前线世界观补全计划.docx"
+
+excluded_sources:
+  - name: "少女前线官方公式设定集2_内部机密档案_AI阅读版.epub"
+    path: "/path/to/少女前线官方公式设定集2_内部机密档案_AI阅读版.epub"
+    status: "EXCLUDED"
+    reason: "Gemini 错漏废稿，严禁入库；机密文件 2 统一以中文扫描 PDF 为基准、英文 DOCX 为核验对照。"

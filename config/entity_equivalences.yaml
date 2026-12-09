@@ -1,0 +1,335 @@
+schema_version: '1.0'
+read_only_overlay: true
+generated_by: scripts/eval/build_entity_equivalences.py
+source_audit: data/derived/wo09_entity_alias_audit.json
+# 重要勘误说明（WO-11 底账实证）：
+# char:noylu（诺耶露 / Noylu，三女神观测对象 G-214）与 doll:rc_lige（黎格 / Liga，
+# 需佩戴“意识阻隔器”以防诺耶露母体探测其虚识图景的同源个体）分属不同人物，
+# 严禁将两者混并在同一等价组或把 Liga 归为 char:noylu 别名。
+group_count: 26
+groups:
+- group_id: eq:莱娜
+  canonical_entity_id: person:person-莱娜
+  canonical_name_cn: 莱娜
+  member_entity_ids:
+  - person:person-莱娜
+  - person:person-UMP9
+  extra_aliases:
+  - UMP9
+  - Lenna
+  - 莱娜
+  note: 跨作等价展开：UMP9 <-> 莱娜（底账只读并联）
+- group_id: eq:米什缇
+  canonical_entity_id: person:person-米什缇
+  canonical_name_cn: 米什缇
+  member_entity_ids:
+  - person:person-米什缇
+  - person:person-G11
+  extra_aliases:
+  - G11
+  - Gr G11
+  - Mechty
+  - 米什缇
+  note: 跨作等价展开：G11 <-> 米什缇（底账只读并联）
+- group_id: eq:洛贝拉
+  canonical_entity_id: person:person-洛贝拉
+  canonical_name_cn: 洛贝拉
+  member_entity_ids:
+  - person:person-洛贝拉
+  - person:person-RO635
+  extra_aliases:
+  - RO635
+  - RO
+  - Robella
+  - 洛贝拉
+  note: 跨作等价展开：RO635 <-> 洛贝拉（底账只读并联）
+- group_id: eq:桑朵莱希
+  canonical_entity_id: person:person-桑朵莱希
+  canonical_name_cn: 桑朵莱希
+  member_entity_ids:
+  - person:person-桑朵莱希
+  - person:person-G36
+  extra_aliases:
+  - G36
+  - Gr G36
+  - Centaureissi
+  - 桑朵莱希
+  note: 跨作等价展开：G36 <-> 桑朵莱希（底账只读并联）
+- group_id: eq:克莱妲
+  canonical_entity_id: person:person-克莱妲
+  canonical_name_cn: 克莱妲
+  member_entity_ids:
+  - person:person-克莱妲
+  - person:person-AK-12
+  extra_aliases:
+  - AK-12
+  - AK12
+  - Koleda
+  - 克莱妲
+  note: 跨作等价展开：AK-12 <-> 克莱妲（底账只读并联）
+- group_id: eq:埃芙
+  canonical_entity_id: person:person-埃芙
+  canonical_name_cn: 埃芙
+  member_entity_ids:
+  - person:person-埃芙
+  - person:person-AN-94
+  extra_aliases:
+  - AN-94
+  - AN94
+  - Alva
+  - 埃芙
+  note: 跨作等价展开：AN-94 <-> 埃芙（底账只读并联）
+- group_id: eq:威玛西娜
+  canonical_entity_id: person:person-威玛西娜
+  canonical_name_cn: 威玛西娜
+  member_entity_ids:
+  - person:person-威玛西娜
+  - person:person-AK-15
+  extra_aliases:
+  - AK-15
+  - AK15
+  - Voymastina
+  - 威玛西娜
+  note: 跨作等价展开：AK-15 <-> 威玛西娜（底账只读并联）
+- group_id: eq:琼玖
+  canonical_entity_id: person:person-琼玖
+  canonical_name_cn: 琼玖
+  member_entity_ids:
+  - person:person-琼玖
+  - person:person-QBZ-191
+  extra_aliases:
+  - QBZ-191
+  - '191'
+  - Qiongjiu
+  - 琼玖
+  note: 跨作等价展开：QBZ-191 <-> 琼玖（底账只读并联）
+- group_id: eq:托洛洛
+  canonical_entity_id: person:person-托洛洛
+  canonical_name_cn: 托洛洛
+  member_entity_ids:
+  - person:person-托洛洛
+  - person:person-AK-阿尔法
+  extra_aliases:
+  - AK-Alfa
+  - AKAlfa
+  - AK-阿尔法
+  - Tololo
+  - 托洛洛
+  note: 跨作等价展开：AK-Alfa <-> 托洛洛（底账只读并联）
+- group_id: eq:黛烟
+  canonical_entity_id: person:person-黛烟
+  canonical_name_cn: 黛烟
+  member_entity_ids:
+  - person:person-黛烟
+  - person:person-95式
+  extra_aliases:
+  - 95式
+  - Type 95
+  - Type95
+  - Daiyan
+  - 黛烟
+  note: 跨作等价展开：95式 <-> 黛烟（底账只读并联）
+- group_id: eq:绛雨
+  canonical_entity_id: person:person-绛雨
+  canonical_name_cn: 绛雨
+  member_entity_ids:
+  - person:person-绛雨
+  - person:person-97式
+  extra_aliases:
+  - 97式
+  - Type 97
+  - Type97
+  - Jiangyu
+  - 绛雨
+  note: 跨作等价展开：97式 <-> 绛雨（底账只读并联）
+- group_id: eq:塞布丽娜
+  canonical_entity_id: person:person-塞布丽娜
+  canonical_name_cn: 塞布丽娜
+  member_entity_ids:
+  - person:person-塞布丽娜
+  - person:person-SPAS-12
+  extra_aliases:
+  - SPAS-12
+  - SPAS12
+  - Sabrina
+  - 塞布丽娜
+  note: 跨作等价展开：SPAS-12 <-> 塞布丽娜（底账只读并联）
+- group_id: eq:闪电
+  canonical_entity_id: person:person-闪电
+  canonical_name_cn: 闪电
+  member_entity_ids:
+  - person:person-闪电
+  - person:person-OTs-14
+  extra_aliases:
+  - OTs-14
+  - OTs14
+  - Groza
+  - 闪电
+  note: 跨作等价展开：OTs-14 <-> 闪电（底账只读并联）
+- group_id: eq:索普
+  canonical_entity_id: person:person-索普
+  canonical_name_cn: 索普
+  member_entity_ids:
+  - person:person-索普
+  - person:person-M4 SOPMOD II
+  extra_aliases:
+  - M4 SOPMOD II
+  - SOP-II
+  - SOP2
+  - Soppo
+  - 索普
+  note: 跨作等价展开：M4 SOPMOD II <-> 索普（底账只读并联）
+- group_id: eq:ar15
+  canonical_entity_id: person:person-AR15
+  canonical_name_cn: AR15
+  member_entity_ids:
+  - person:person-AR15
+  - person:person-阿斯缇亚
+  extra_aliases:
+  - ST AR-15
+  - AR-15
+  - AR15
+  - 阿斯缇亚
+  - Asteria
+  note: 跨作等价展开：ST AR-15 <-> AR15（底账只读并联）
+- group_id: eq:杜莎妮
+  canonical_entity_id: person:person-杜莎妮
+  canonical_name_cn: 杜莎妮
+  member_entity_ids:
+  - person:person-杜莎妮
+  - person:person-KSVK
+  extra_aliases:
+  - KSVK
+  - Dushevnaya
+  - dusevnyj
+  - 杜莎妮
+  note: 跨作等价展开：KSVK <-> 杜莎妮（底账只读并联）
+- group_id: eq:科谢尼娅
+  canonical_entity_id: person:person-科谢尼娅
+  canonical_name_cn: 科谢尼娅
+  member_entity_ids:
+  - person:person-科谢尼娅
+  - person:person-斯捷奇金
+  extra_aliases:
+  - 斯捷奇金
+  - Stechkin
+  - Ksenia
+  - 科谢尼娅
+  note: 跨作等价展开：斯捷奇金 <-> 科谢尼娅（底账只读并联）
+- group_id: eq:奇塔
+  canonical_entity_id: person:person-奇塔
+  canonical_name_cn: 奇塔
+  member_entity_ids:
+  - person:person-奇塔
+  - person:person-MP7
+  extra_aliases:
+  - MP7
+  - Gr MP7
+  - Cheeta
+  - 奇塔
+  note: 跨作等价展开：MP7 <-> 奇塔（底账只读并联）
+- group_id: eq:比悠卡
+  canonical_entity_id: person:person-比悠卡
+  canonical_name_cn: 比悠卡
+  member_entity_ids:
+  - person:person-比悠卡
+  - person:person-G28
+  extra_aliases:
+  - G28
+  - Gr G28
+  - Belka
+  - 比悠卡
+  note: 跨作等价展开：G28 <-> 比悠卡（底账只读并联）
+- group_id: eq:莱妮
+  canonical_entity_id: person:person-莱妮
+  canonical_name_cn: 莱妮
+  member_entity_ids:
+  - person:person-莱妮
+  - person:person-UMP40
+  extra_aliases:
+  - 莱妮
+  - UMP40
+  note: 跨作等价展开：UMP40 <-> 莱妮（底账只读并联）
+- group_id: eq:希丽雅
+  canonical_entity_id: person:person-希丽雅
+  canonical_name_cn: 希丽雅
+  member_entity_ids:
+  - person:person-希丽雅
+  - person:person-G36C
+  extra_aliases:
+  - G36c
+  - Gr G36c
+  - Cecilia
+  - 希丽雅
+  - G36C
+  note: 跨作等价展开：Gr G36c <-> 希丽雅（底账只读并联）
+- group_id: eq:纳甘
+  canonical_entity_id: person:person-纳甘
+  canonical_name_cn: 纳甘
+  member_entity_ids:
+  - person:person-纳甘
+  - person:person-纳甘左轮
+  extra_aliases:
+  - M1895
+  - 纳甘左轮
+  - Nagant
+  - Nagant Revolver
+  - 纳甘
+  note: 跨作等价展开：M1895 <-> 纳甘（底账只读并联）
+- group_id: eq:海伦
+  canonical_entity_id: person:person-海伦
+  canonical_name_cn: 海伦
+  member_entity_ids:
+  - person:person-海伦
+  - person:person-DP-12
+  extra_aliases:
+  - DP-12
+  - DP12
+  - Helen
+  - 海伦
+  note: 跨作等价展开：DP-12 <-> 海伦（底账只读并联）
+- group_id: eq:芙铃
+  canonical_entity_id: person:person-芙铃
+  canonical_name_cn: 芙铃
+  member_entity_ids:
+  - person:person-芙铃
+  - person:person-G41
+  extra_aliases:
+  - G41
+  - Gr G41
+  - Fuling
+  - 芙铃
+  note: 跨作等价展开：G41 <-> 芙铃（底账只读并联）
+- group_id: eq:芙洛伦
+  canonical_entity_id: person:person-芙洛伦
+  canonical_name_cn: 芙洛伦
+  member_entity_ids:
+  - person:person-芙洛伦
+  - person:person-PA-15
+  extra_aliases:
+  - PA-15
+  - PA15
+  - Florence
+  - 芙洛伦
+  note: 跨作等价展开：PA-15 <-> 芙洛伦（底账只读并联）
+- group_id: eq:琳德
+  canonical_entity_id: person:person-琳德
+  canonical_name_cn: 琳德
+  member_entity_ids:
+  - person:person-琳德
+  - person:person-AA-12
+  extra_aliases:
+  - AA-12
+  - AA12
+  - Lind
+  - 琳德
+  note: 跨作等价展开：AA-12 <-> 琳德（底账只读并联）
+category_overrides:
+  organisation:seed-克鲁格: person
+alias_supplements:
+  person:person-默莉朵:
+  - 莫莉朵
+  - Morridow
+  person:person-路易•休谟:
+  - 路易·休谟
+  - Louis Hume

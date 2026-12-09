@@ -1,0 +1,11 @@
+schema_version: "1.0"
+anchors:
+  - source_archive: "site/img/g2cg/cg-63-ateraxisfarewell-01.webp"
+    doc_ids:
+      - "gfl2:main:g2-main-128"
+    entity_names:
+      - "星渊"
+      - "Ateraxis"
+    asset_role: "story_cg"
+    paired_caption: "星渊告别 CG（静默突触·终篇）"
+    note: "ElmoLibrary 源站 gallery.js uses=[] 且无同编号主图的高价值孤儿 CG"

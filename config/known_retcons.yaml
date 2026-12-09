@@ -1,0 +1,31 @@
+schema_version: "1.0"
+description: "已确诊官方吃书映射表（superseded_by 关系），M1 预置首批设定集/旧版面包房 vs 设定集3官方修订条目。"
+
+entries:
+  - retcon_id: "retcon-0001"
+    topic: "第三次世界大战参战规模与核武器使用形态修订"
+    old_record_id: "artbook:v1:en:4_world_war_iii_and_antarctic_independence:u0027"
+    new_record_id: "artbook:v3:cn:ww3_eurasian_front:pending_ocr"
+    old_canon_tier: 22
+    new_canon_tier: 20
+    summary: "设定集 1（及 2013 版《面包房少女》机密档案）早期将第三次世界大战概括为全面核交换与常规末日；《设定集 3》将其修订为严苛管控下的常规主力决战、局部战术核与遗迹武器投送，并在 2051.6.29 签署科凯勒停战条约后出现里昂战术核爆。"
+    status: "confirmed"
+    keywords:
+      - "第三次世界大战"
+      - "核战"
+      - "科凯勒"
+      - "里昂"
+
+  - retcon_id: "retcon-0002"
+    topic: "第三次世界大战东欧/欧亚战事结束时间与停战节点修订"
+    old_record_id: "legacy:bakery_2013:cf:7_world_war_iii_and_antarctic_independence:u0001"
+    new_record_id: "artbook:v3:cn:ww3_timeline_2050_2051:pending_ocr"
+    old_canon_tier: 25
+    new_canon_tier: 20
+    summary: "2013 原版面包房设定的 2045–2051 泛用三战跨度由《设定集 3》细化吃书修订：欧亚大陆主战场战事已于 2050 年基本收束，2051 年 6 月 29 日各方签署停战协定后仍突发里昂事变。"
+    status: "confirmed"
+    keywords:
+      - "2045"
+      - "2050"
+      - "2051"
+      - "第一次南极战争"

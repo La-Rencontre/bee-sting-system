@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0",
+  "description": "跨四作别名归一化词典（M0 初始种子模板，M1 阶段随语料清洗持续扩充；同步反哺 jieba 自定义分词词典）",
+  "entities": [
+    {
+      "canonical_id": "char:hk416",
+      "canonical_name": "可露凯",
+      "category": "character",
+      "works": ["gfl1", "gfl2", "neural_cloud"],
+      "aliases": ["HK416", "416", "克鲁凯", "可露凯", "Klukai", "Clukay"]
+    },
+    {
+      "canonical_id": "char:wa2000",
+      "canonical_name": "玛绮朵",
+      "category": "character",
+      "works": ["gfl1", "gfl2"],
+      "aliases": ["WA2000", "WA", "玛绮朵", "Macchiato"]
+    },
+    {
+      "canonical_id": "char:ump45",
+      "canonical_name": "莱娅",
+      "category": "character",
+      "works": ["gfl1", "gfl2"],
+      "aliases": ["UMP45", "45", "45姐", "莱娅", "Leva"]
+    },
+    {
+      "canonical_id": "char:jefuty",
+      "canonical_name": "洁芙缇",
+      "category": "character",
+      "works": ["bakery_2013", "reverse_collapse", "gfl1"],
+      "aliases": ["洁芙缇", "杰弗提", "Jefuty", "Jehuty"]
+    },
+    {
+      "canonical_id": "char:noylu",
+      "canonical_name": "诺耶露",
+      "category": "character",
+      "works": ["bakery_2013", "reverse_collapse"],
+      "aliases": ["诺耶露", "诺艾尔", "Noylu", "Noel", "Liga"]
+    }
+  ],
+  "jieba_extra_terms": [
+    "索米",
+    "伞病",
+    "莱娅",
+    "坍塌液",
+    "帕拉蒂斯",
+    "威廉",
+    "可露凯",
+    "玛绮朵",
+    "洁芙缇",
+    "诺耶露",
+    "铁血工造",
+    "格里芬",
+    "南极联邦",
+    "罗克萨特主义"
+  ]
+}

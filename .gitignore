@@ -1,0 +1,58 @@
+# 原始语料、本地源路径、编译卡带与运行时隔离区（禁止入库 Git）
+raw_data/
+cartridges/*
+!cartridges/README.md
+data/*
+!data/.gitkeep
+models/*
+!models/README.md
+
+# 本地凭证、激活配置与个人环境文件
+config/sources.local.yaml
+config/web_cookies.local.json
+config/spaces.yaml
+
+# 非公开发布目录（开发过程文档、测试、个人研究、Colab 与侦察脚本）
+docs/*
+!docs/AGENT_gfl_lore_retriever.md
+!docs/PROTOCOL_web_search.md
+!docs/SKILL_*.md
+!docs/deployment_cross_platform.md
+tests/
+research/
+notebooks/
+scripts/colab/
+scripts/etl/export_for_colab.py
+packages/compiler/colab/
+scripts/recon/
+.agents/skills/gfl-colab-runner/
+*.disabled
+
+# 备份、托管媒体预览缓存与本地临时出图目录
+backups/
+.cache/
+.cache/web_browser_profile/
+media_out/
+release_out/
+
+# Python / uv / 评测缓存
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+*.egg-info/
+
+# 本地数据库与卡带归档制品
+*.db
+*.db-wal
+*.db-shm
+*.tar.zst
+
+# 操作系统与编辑器杂项
+.DS_Store
+Thumbs.db

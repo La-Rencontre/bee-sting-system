@@ -1,0 +1,41 @@
+"""双库 Schema 与 SQLite WAL 持久化工具集。"""
+
+from gfl_compiler.db.sqlite_store import (
+    WarningLogger,
+    append_changelog,
+    compute_embed_hash,
+    compute_raw_hash,
+    extract_first_json,
+    init_enrichments_db,
+    init_ledger_db,
+    init_staging_db,
+    load_known_retcons,
+    load_tag_registry,
+    open_ledger_readonly,
+    sha256_bytes,
+    sha256_file,
+    upsert_external_id_map,
+    upsert_tag_assertion,
+    utc_now_iso,
+    write_db_meta,
+)
+
+__all__ = [
+    "WarningLogger",
+    "append_changelog",
+    "compute_embed_hash",
+    "compute_raw_hash",
+    "extract_first_json",
+    "init_enrichments_db",
+    "init_ledger_db",
+    "init_staging_db",
+    "load_known_retcons",
+    "load_tag_registry",
+    "open_ledger_readonly",
+    "sha256_bytes",
+    "sha256_file",
+    "upsert_external_id_map",
+    "upsert_tag_assertion",
+    "utc_now_iso",
+    "write_db_meta",
+]

@@ -1,0 +1,4274 @@
+schema_version: '1.0'
+read_only: true
+generated_by: scripts/eval/audit_elmo_glossary_and_ledger.py
+sources_summary:
+- 'ElmoLibrary/site/data/feat/glossary.json (986 entries: faction/organisation/place/technology/event/person)'
+- ElmoLibrary/site/data/glossary.js (8 core multilingual GFL seeds)
+- official_canon/ledger.db (fc:codex:main, rc:codex:main, gfl1:codex:client_extras,
+  artbook)
+- 'Excluded: ElmoLibrary/site/data/dict/* & dict_*.js (general language lookup tables)'
+term_count: 471
+terms:
+- term_id: term:collapse_fluid
+  canonical_cn: 坍塌液
+  category: relic_tech
+  aliases:
+  - Collapse Fluid
+  - 塌缩液
+  - コーラップス液
+  - 붕괴액
+  - 崩壊液
+  summary_cn: 史前遗迹衍生的亚原子结构失稳高能混沌介质，泄漏后诱发E.L.I.D.与核冬。
+  sources:
+  - rc:codex:main
+  - fc:codex:main
+  - artbook:v1:cn
+  - elmo:glossary.js#tan
+  - elmo:feat/glossary.json#tan
+- term_id: term:reverse_collapse
+  canonical_cn: 逆向坍塌
+  category: relic_tech
+  aliases:
+  - Reverse Collapse
+  - 逆坍塌
+  - リバース・コラプス
+  - 역붕괴
+  summary_cn: 在微观信息模板引导下将坍塌液逆向重组为特定高精密物质乃至生命体的终极技术。
+  sources:
+  - rc:codex:main
+  - artbook:v1:cn
+- term_id: term:elid
+  canonical_cn: E.L.I.D.
+  category: relic_tech
+  aliases:
+  - ELID
+  - 广域广谱坍塌液辐射病
+  - 坍塌病
+  - Eurosky Low-Emission Infectious Disease
+  - E.L.I.D
+  summary_cn: 暴露于超阈值坍塌粒子后产生的硅基化病理异变，重度患者演化为生骸与伯介姆。
+  sources:
+  - rc:codex:main
+  - fc:codex:main
+  - artbook:v1:cn
+  - elmo:feat/glossary.json#seed-E.L.I.D.
+- term_id: term:relic
+  canonical_cn: 遗迹
+  category: relic_tech
+  aliases:
+  - Relic
+  - 史前遗迹
+  - 第一遗迹
+  - Urkunde 01
+  - OKB-10
+  - 遺跡
+  - 유적
+  - Ruins
+  summary_cn: 通古斯、北豪森等地发掘的史前文明造物与科技源头。
+  sources:
+  - artbook:v1:cn
+  - artbook:v2:cn
+  - rc:side:rc-secret
+  - elmo:glossary.js#yiji
+  - elmo:feat/glossary.json#yiji
+- term_id: term:ogas
+  canonical_cn: OGAS
+  category: ai_protocol
+  aliases:
+  - OGAS协议
+  - 自适应认知架构
+  - 丹德莱
+  - Dandelion
+  summary_cn: 源自苏联塔巴沙尔-B海星基地的遗迹自适应人工智能架构，经伞病毒在M4A1体内共鸣觉醒。
+  sources:
+  - gfl1:main
+  - artbook:v2:cn
+- term_id: term:parapluie
+  canonical_cn: 伞病毒
+  category: ai_protocol
+  aliases:
+  - Parapluie
+  - 伞
+  - Parapluie Virus
+  summary_cn: 蝴蝶事件后在铁血与人形网络传播的变异接入协议，兼具感染控制与OGAS唤醒作用。
+  sources:
+  - gfl1:main
+  - artbook:v1:cn
+- term_id: term:urnc
+  canonical_cn: 罗联
+  category: faction
+  aliases:
+  - URNC
+  - 罗克萨特主义合众国联盟
+  - Union of Rossartrist Nations Coalition
+  - Rossartrism
+  - ロ連
+  - 루련
+  summary_cn: 战后整合泛欧亚秩序的超级联合体，2066年起逐步吸纳新苏联并推行拉撒路与非军事化改造。
+  sources:
+  - fc:codex:main
+  - rc:codex:main
+  - gfl2:main
+  - elmo:feat/glossary.json#g2camp-1006
+- term_id: term:antarctic_union
+  canonical_cn: 南极联邦
+  category: faction
+  aliases:
+  - AU
+  - Antarctic Union
+  - 南联
+  - TASA
+  summary_cn: 2078年依托南极冰下遗迹公开浮现的强权，掌握逆向坍塌闭环并与罗联爆发两次罗南战争。
+  sources:
+  - rc:codex:main
+  - rc:side:rc-secret
+  - artbook:v1:cn
+- term_id: term:gk
+  canonical_cn: 格里芬与克鲁格
+  category: faction
+  aliases:
+  - G&K
+  - Griffin & Kryuger
+  - 格里芬
+  - Griffin
+  - Griffin and Kryuger
+  summary_cn: 2053年克鲁格创立的东欧私人军事承包商，2065年商定拆散原有武装架构。
+  sources:
+  - gfl1:main
+  - fc:codex:main
+  - artbook:v1:cn
+- term_id: term:kcco
+  canonical_cn: KCCO
+  category: faction
+  aliases:
+  - 特种作战司令部
+  - 新苏联正规军
+  - Carter
+  - Yegor
+  summary_cn: 新苏联军方鹰派势力（卡特/叶戈尔），在2064年帕尔迪斯基及柏林线与安全局/格里芬死斗。
+  sources:
+  - gfl1:main
+  - artbook:v2:cn
+- term_id: term:paradeus
+  canonical_cn: 帕拉蒂斯
+  category: faction
+  aliases:
+  - Paradeus
+  - 白教
+  - 威廉
+  - Nyto
+  - 涅托
+  - パラデウス
+  - 패러데우스
+  summary_cn: 威廉主导的跨作秘密宗教与基因工程组织，贯穿《少前1》《追放》与基因盒子暗战。
+  sources:
+  - gfl1:main
+  - gfl2:main
+  - artbook:v3:cn
+  - elmo:feat/glossary.json#g2camp-1004
+- term_id: term:sangvis_ferri
+  canonical_cn: 铁血工造
+  category: faction
+  aliases:
+  - Sangvis Ferri
+  - S.F.
+  - 铁血
+  - Elisa
+  - 伊莱莎
+  - Sangvis Ferri Manufacturing
+  - 鉄血工造
+  - 철혈공조
+  summary_cn: 2031年成立的军工巨头，2061年蝴蝶事件后AI主控伊莱莎失控暴走，2067年叛乱彻底平定。
+  sources:
+  - gfl1:main
+  - artbook:v1:cn
+  - elmo:feat/glossary.json#seed-铁血工造
+- term_id: term:90wish
+  canonical_cn: 90wish
+  category: faction
+  aliases:
+  - 90WISH
+  - 九零愿景
+  summary_cn: 2049年初现的秘密科研结社（莱柯、帕斯卡、威廉等），其分裂遗产塑造全系列主线。
+  sources:
+  - artbook:v2:cn
+  - gfl1:main
+- term_id: term:16lab
+  canonical_cn: 16LAB
+  category: faction
+  aliases:
+  - 16Lab
+  - 十六实验室
+  - Persica
+  - 帕斯卡
+  summary_cn: 帕斯卡于2057年创立的尖端人形/火控实验室，研发傀儡网络、ASST烙印与AR小队。
+  sources:
+  - gfl1:main
+  - fc:codex:main
+  - artbook:v1:cn
+  - elmo:glossary.js#16lab
+  - elmo:feat/glossary.json#16lab
+- term_id: term:42lab
+  canonical_cn: 42LAB
+  category: faction
+  aliases:
+  - 42Lab
+  - 四十二实验室
+  - Magrasea
+  - 麦戈拉
+  - 心智云图计划
+  summary_cn: 主导心智云图与麦戈拉超级云端服务器的科研巨头，2060年发生抹除事件。
+  sources:
+  - nc:main
+  - gfl1:main
+  - elmo:feat/glossary.json#seed-42Lab
+- term_id: term:iop
+  canonical_cn: IOP
+  category: faction
+  aliases:
+  - IOP制造公司
+  - Important Operation Prototype
+  - Havier
+  - 哈维尔
+  - I.O.P
+  summary_cn: 主流自律与战术人形制造商，格里芬核心素体与齐纳协议、心智备份供应商。
+  sources:
+  - gfl1:main
+  - artbook:v1:cn
+  - elmo:feat/glossary.json#seed-IOP
+- term_id: term:three_goddesses
+  canonical_cn: 三女神计划
+  category: project
+  aliases:
+  - Three Goddesses
+  - GAVIRUL
+  - 露尼西亚
+  - Lunasia
+  - Jefuty
+  - Noylu
+  - Three Goddesses Project
+  summary_cn: 南极联邦2078年启动的完美免疫遗传胚胎工程（洁芙缇/诺耶露/黎格），承接威廉早期露尼西亚执念。
+  sources:
+  - rc:side:rc-secret
+  - rc:codex:main
+  - bakery_legacy
+- term_id: term:shrike
+  canonical_cn: 伯劳
+  category: relic_tech
+  aliases:
+  - Shrike
+  - 伯劳细胞
+  - Shrike Cell
+  - E.L.I.D.变体
+  summary_cn: 导致2088年华沙灾难与《逆向坍塌》时期大规模感染异变的高危生物/遗迹衍生物。
+  sources:
+  - rc:codex:main
+  - rc:main
+- term_id: term:neural_cloud
+  canonical_cn: 心智云图
+  category: ai_protocol
+  aliases:
+  - Neural Cloud
+  - 心智备份
+  - ASST
+  - Dummy Network
+  - 傀儡网络
+  - Zener Protocol
+  summary_cn: 二代战术人形的神经快照与云端容灾体系，配合傀儡网络与ASST烙印形成战力。
+  sources:
+  - gfl1:main
+  - nc:main
+  - fc:codex:main
+  - elmo:feat/glossary.json#seed-心智云图
+- term_id: term:beilan_incident
+  canonical_cn: 北兰岛事件
+  category: historical_event
+  aliases:
+  - Beilan Island Incident
+  - 第一次北兰岛事件
+  - '2030'
+  - First Beilan Island Incident
+  - 北蘭島事件
+  - 북란도
+  - Northland Incident
+  summary_cn: 2030年坍塌液灾难性泄漏事件，直接触发全球核冬、E.L.I.D.大流行与三区地理格局。
+  sources:
+  - artbook:v1:cn
+  - fc:codex:main
+  - rc:codex:main
+  - elmo:feat/glossary.json#seed-北兰岛事件
+- term_id: term:butterfly_incident
+  canonical_cn: 蝴蝶事件
+  category: historical_event
+  aliases:
+  - Butterfly Incident
+  - '2061'
+  - Deep Dive
+  summary_cn: 2061年末导致莱柯丧生、UMP40陨落、UMP45逃生及铁血AI彻底失控暴走的转折惨案。
+  sources:
+  - gfl1:main
+  - gfl1:side
+  - artbook:v1:cn
+- term_id: term:contamination_zones
+  canonical_cn: 绿区/黄区/红区
+  category: geography
+  aliases:
+  - Green Zone
+  - Yellow Zone
+  - Red Zone
+  - 白区
+  - 净化区
+  - 污染区
+  summary_cn: 北兰岛事件后大陆按坍塌污染程度与治理层级划分的三级行政生态地带。
+  sources:
+  - fc:codex:main
+  - gfl2:main
+  - artbook:v1:cn
+- term_id: term:elmo
+  canonical_cn: 艾莫号
+  category: geography
+  aliases:
+  - Elmo
+  - MBV
+  - 移动基地车
+  - Mobile Base Vehicle
+  - エルモ号
+  - 엘모호
+  summary_cn: 《少前2：追放》时代流亡指挥官驾驶并驻扎的黄区大型重装移动基地车。
+  sources:
+  - gfl2:main
+  - fc:codex:main
+  - elmo:feat/glossary.json#seed-艾莫号
+- term_id: term:brief
+  canonical_cn: B.R.I.E.F.
+  category: faction
+  aliases:
+  - BRIEF
+  - 赏金猎人管理组织
+  - 非军事力量管理局
+  - Non-Military Forces Administration
+  summary_cn: 战后非军事重组期（2065–2067）催生的赏金委托调度与罗联监管体系。
+  sources:
+  - gfl2:main
+  - fc:codex:main
+- term_id: term:gene_box
+  canonical_cn: 基因盒子
+  category: project
+  aliases:
+  - Gene Box
+  - 生体/帕拉蒂斯残部
+  - 吉拉尔集团
+  - 奥尔劳格财团
+  - Girard
+  - Orlog
+  summary_cn: 《追放》黄区时期各方围绕遗留基因密钥与生体实验容器展开的暗战核心线索。
+  sources:
+  - gfl2:main
+- term_id: elmo_gjs:tiehe
+  canonical_cn: 铁血
+  category: elmo_glossary_seed
+  aliases:
+  - Sangvis
+  - Sangvis Ferri
+  - サンヴィス
+  - 鉄血
+  - 철혈
+  - 상그비스
+  summary_cn: 敌方自律机甲势力「铁血」；AR 小组潜入铁血辖区执行搜索任务。
+  sources:
+  - elmo:glossary.js#tiehe
+  - elmo:feat/glossary.json#tiehe
+- term_id: elmo_gjs:renxing
+  canonical_cn: 战术人形
+  category: elmo_glossary_seed
+  aliases:
+  - 人形
+  - T-Doll
+  - tactical T-Doll
+  - 戦術人形
+  - 전술인형
+  - 인형
+  summary_cn: 战术人形以完成任务为职责；命令在人形运作中具有约束力。
+  sources:
+  - elmo:glossary.js#renxing
+  - elmo:feat/glossary.json#renxing
+- term_id: elmo_gjs:zhihui
+  canonical_cn: 指挥官
+  category: elmo_glossary_seed
+  aliases:
+  - Commander
+  - commander
+  - 指揮官
+  - 지휘관
+  summary_cn: 人形们要找到、并追随的战场指挥官。
+  sources:
+  - elmo:glossary.js#zhihui
+- term_id: elmo_gjs:griffin
+  canonical_cn: 格里芬
+  category: elmo_glossary_seed
+  aliases:
+  - 格里芬与克鲁格
+  - Griffin
+  - Griffin & Kryuger
+  - グリフィン
+  - 그리폰
+  summary_cn: 本段剧情中与铁血交战的人形所属组织。
+  sources:
+  - elmo:glossary.js#griffin
+  - elmo:feat/glossary.json#griffin
+- term_id: elmo_gjs:arteam
+  canonical_cn: AR小组
+  category: elmo_glossary_seed
+  aliases:
+  - AR 小组
+  - AR Team
+  - AR小隊
+  - AR 小隊
+  - AR팀
+  - AR 소대
+  summary_cn: 本次任务中潜入铁血辖区、搜索莱柯研究资料的 M4A1 所在小组。
+  sources:
+  - elmo:glossary.js#arteam
+  - elmo:feat/glossary.json#arteam
+- term_id: elmo_fg:g2camp-1016
+  canonical_cn: 莫科什
+  category: faction
+  aliases:
+  - Mokosh
+  - モコシュ
+  - 모코쉬
+  summary_cn: 黄区新兴的贸易城市，主要发展工业和制药产业。
+  sources:
+  - elmo:feat/glossary.json#g2camp-1016
+- term_id: elmo_fg:g2camp-1007
+  canonical_cn: 曼尼安保
+  category: faction
+  aliases:
+  - Mangi Security Service
+  - マグニ・セキュリティ実働隊
+  - 매그니 시큐리티
+  summary_cn: 赛诺菲与法本集团旗下的武装安保势力。
+  sources:
+  - elmo:feat/glossary.json#g2camp-1007
+- term_id: elmo_fg:g2camp-1018
+  canonical_cn: 军方
+  category: faction
+  aliases:
+  - Military
+  - 軍方
+  - 군부
+  summary_cn: 罗克萨特联盟所属的正规部队，受联盟统一指挥调配。
+  sources:
+  - elmo:feat/glossary.json#g2camp-1018
+- term_id: elmo_fg:g2camp-1002
+  canonical_cn: 生骸
+  category: faction
+  aliases:
+  - ELID
+  - 시생물
+  summary_cn: 受辐射感染的人类或动物，身体已经发生了突变，生长出坍塌结晶。
+  sources:
+  - elmo:feat/glossary.json#g2camp-1002
+- term_id: elmo_fg:seed-瓦良格
+  canonical_cn: 瓦良格
+  category: faction
+  aliases:
+  - Varjagers
+  - ヴァリャーグ
+  - 바랴그단
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#seed-瓦良格
+- term_id: elmo_fg:g2camp-1001
+  canonical_cn: 瓦良格帮
+  category: faction
+  aliases:
+  - Varjager
+  - ヴァリャーグ
+  - 바랴그단
+  summary_cn: 自由散漫的武装帮派，常出没于污染区，以掠夺落单的运输车辆为生。
+  sources:
+  - elmo:feat/glossary.json#g2camp-1001
+- term_id: elmo_fg:g2camp-1014
+  canonical_cn: 人形社区
+  category: faction
+  aliases:
+  - Doll Community
+  - 人形コミュニティ
+  - 인형 공동체
+  summary_cn: 由人形自发组织成立的互助社区，对人类保持中立态度。
+  sources:
+  - elmo:feat/glossary.json#g2camp-1014
+- term_id: elmo_fg:g2camp-1003
+  canonical_cn: P.M.C.
+  category: faction
+  aliases:
+  - Private Military Contractor
+  - PMC
+  - P.M.C
+  summary_cn: 民间的军事承包商，持有一定程度的武装，但是规模始终受到法律的制约。
+  sources:
+  - elmo:feat/glossary.json#g2camp-1003
+- term_id: elmo_fg:g2camp-1012
+  canonical_cn: 熵病毒
+  category: faction
+  aliases:
+  - Entropic
+  - エントロピー
+  - 엔트로피 바이러스
+  summary_cn: 来自数据层面的信息威胁。
+  sources:
+  - elmo:feat/glossary.json#g2camp-1012
+- term_id: elmo_fg:g2camp-1017
+  canonical_cn: 赛诺菲与法本集团
+  category: faction
+  aliases:
+  - Cecht FABN
+  - セシュト＆ファルベン
+  - 사노피 & 파르벤 그룹
+  summary_cn: 奥尔劳格财团的六大家族之一，主管新材料研发与供应等。
+  sources:
+  - elmo:feat/glossary.json#g2camp-1017
+- term_id: elmo_fg:g2camp-1009
+  canonical_cn: 塞卡科技
+  category: faction
+  aliases:
+  - Sycca Technologies
+  - シッカテクノロジー
+  - 사이카 테크
+  summary_cn: 位于绿区的民用器械生产公司。
+  sources:
+  - elmo:feat/glossary.json#g2camp-1009
+- term_id: elmo_fg:g2camp-1013
+  canonical_cn: 摩尔尼亚物流公司
+  category: faction
+  aliases:
+  - Molniya Logistics
+  - モルニア物流会社
+  - 모르니아 택배
+  summary_cn: 依靠物流起家的民营企业。
+  sources:
+  - elmo:feat/glossary.json#g2camp-1013
+- term_id: elmo_fg:g2camp-1005
+  canonical_cn: 马利热电厂
+  category: faction
+  aliases:
+  - Marley Thermal Power Plant
+  - マーリー火力発電所
+  - 말리 화력 발전소
+  summary_cn: 在黄区与红区交界处，早已被遗弃的热电厂成为了人形的庇护所。
+  sources:
+  - elmo:feat/glossary.json#g2camp-1005
+- term_id: elmo_fg:g2camp-10010
+  canonical_cn: 瓦良格帮机甲
+  category: faction
+  aliases:
+  - Mecha Varjager
+  - ヴァリャーグ装甲
+  - 바랴그단 기갑
+  summary_cn: 由瓦良格帮制造的战斗机甲，形制粗犷，破坏力惊人。
+  sources:
+  - elmo:feat/glossary.json#g2camp-10010
+- term_id: elmo_fg:g2camp-10020
+  canonical_cn: V级伯介姆
+  category: faction
+  aliases:
+  - Level V Boojum
+  - V級ブージャム
+  - V급 부점
+  summary_cn: 威胁度评级最高的伯介姆。
+  sources:
+  - elmo:feat/glossary.json#g2camp-10020
+- term_id: elmo_fg:g2camp-10030
+  canonical_cn: 财团第3代人形
+  category: faction
+  aliases:
+  - The Third-Gen Dolls of the Conglomerate
+  - 財団第3世代人形
+  - 재단 3세대 인형
+  summary_cn: 隶属于财团的第3代人形，拥有超越已知人形的强大力量。
+  sources:
+  - elmo:feat/glossary.json#g2camp-10030
+- term_id: elmo_fg:g2camp-1008
+  canonical_cn: 城市治安部门
+  category: faction
+  aliases:
+  - City Security Department
+  - 警察局
+  - 도시 치안부서
+  summary_cn: 由奥德卅州政府组建的治安机构，主要由作战机械组成。
+  sources:
+  - elmo:feat/glossary.json#g2camp-1008
+- term_id: elmo_fg:g2camp-1015
+  canonical_cn: 贝特丽克丝实验组
+  category: faction
+  aliases:
+  - Beatrix Experimental Team
+  - ベアトリクス実験チーム
+  - 베아트릭스 실험팀
+  summary_cn: 归属于马利热电厂的实验人形。
+  sources:
+  - elmo:feat/glossary.json#g2camp-1015
+- term_id: elmo_fg:seed-克鲁格
+  canonical_cn: 克鲁格
+  category: organisation
+  aliases:
+  - Kryuger
+  - クルーガー
+  - 크루거
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#seed-克鲁格
+- term_id: elmo_fg:seed-赏金猎人
+  canonical_cn: 赏金猎人
+  category: organisation
+  aliases:
+  - Bounty Hunter
+  - 賞金ハンター
+  - 현상금 사냥꾼
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#seed-赏金猎人
+- term_id: elmo_fg:seed-新苏联
+  canonical_cn: 新苏联
+  category: organisation
+  aliases:
+  - Neo-Soviet
+  - 신소련
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#seed-新苏联
+- term_id: elmo_fg:seed-罗克萨特
+  canonical_cn: 罗克萨特
+  category: organisation
+  aliases:
+  - ロクサット
+  - 루크사트
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#seed-罗克萨特
+- term_id: elmo_fg:seed-正规军
+  canonical_cn: 正规军
+  category: organisation
+  aliases:
+  - 정규군
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#seed-正规军
+- term_id: elmo_fg:seed-黄区
+  canonical_cn: 黄区
+  category: place
+  aliases:
+  - Yellow Zone
+  - イエローエリア
+  - 옐로우존
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#seed-黄区
+- term_id: elmo_fg:seed-绿区
+  canonical_cn: 绿区
+  category: place
+  aliases:
+  - Green Zone
+  - グリーンエリア
+  - 그린존
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#seed-绿区
+- term_id: elmo_fg:seed-法兰克福
+  canonical_cn: 法兰克福
+  category: place
+  aliases:
+  - Frankfurt
+  - フランクフルト
+  - 프랑크푸르트
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#seed-法兰克福
+- term_id: elmo_fg:seed-红区
+  canonical_cn: 红区
+  category: place
+  aliases:
+  - Red Zone
+  - レッドエリア
+  - 레드존
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#seed-红区
+- term_id: elmo_fg:seed-柏林
+  canonical_cn: 柏林
+  category: place
+  aliases:
+  - Berlin
+  - ベルリン
+  - 베를린
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#seed-柏林
+- term_id: elmo_fg:seed-莫斯科
+  canonical_cn: 莫斯科
+  category: place
+  aliases:
+  - Moscow
+  - モスクワ
+  - 모스크바
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#seed-莫斯科
+- term_id: elmo_fg:seed-S09区
+  canonical_cn: S09区
+  category: place
+  aliases:
+  - Area S09
+  - S09
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#seed-S09区
+- term_id: elmo_fg:seed-北兰岛
+  canonical_cn: 北兰岛
+  category: place
+  aliases:
+  - Beilan Island
+  - 北蘭島事件
+  - 북란도
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#seed-北兰岛
+- term_id: elmo_fg:seed-核心
+  canonical_cn: 核心
+  category: technology
+  aliases:
+  - 코어
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#seed-核心
+- term_id: elmo_fg:seed-义体
+  canonical_cn: 义体
+  category: technology
+  aliases:
+  - 義体
+  - 의체
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#seed-义体
+- term_id: elmo_fg:seed-欧伽斯
+  canonical_cn: 欧伽斯
+  category: technology
+  aliases:
+  - オーガス
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#seed-欧伽斯
+- term_id: elmo_fg:seed-坍塌
+  canonical_cn: 坍塌
+  category: event
+  aliases:
+  - Collapse
+  - 崩壊
+  - 붕괴
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#seed-坍塌
+- term_id: elmo_fg:event-g1-ev--52-0-1
+  canonical_cn: 里坎禁猎区
+  category: event
+  aliases:
+  - Lycan Sanctuary
+  - ライカン禁猟区
+  - 라이칸의 성역
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--52-0-1
+- term_id: elmo_fg:seed-蝶事件
+  canonical_cn: 蝶事件
+  category: event
+  aliases:
+  - Butterfly Incident
+  - 胡蝶事件
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#seed-蝶事件
+- term_id: elmo_fg:seed-第三次世界大战
+  canonical_cn: 第三次世界大战
+  category: event
+  aliases:
+  - World War
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#seed-第三次世界大战
+- term_id: elmo_fg:event-g1-ev--46-0-1
+  canonical_cn: 小邪神前线
+  category: event
+  aliases:
+  - Jashin-chan Frontline ∞
+  - 邪神ちゃん前線∞
+  - 사신짱 전선∞
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--46-0-1
+- term_id: elmo_fg:event-g1-ev--47-1-1
+  canonical_cn: 捩浪人
+  category: event
+  aliases:
+  - Waves Wrangler
+  - ウェイブ・ラングラー
+  - 웨이브 랭글러
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--47-1-1
+- term_id: elmo_fg:event-nc-event-cpt_challenge
+  canonical_cn: 拟域作战
+  category: event
+  aliases:
+  - Pseudosphere Operations
+  - 仮想域作戦
+  - 가상역 작전
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-nc-event-cpt_challenge
+- term_id: elmo_fg:event-g2-event-1013
+  canonical_cn: 心跳游乐园
+  category: event
+  aliases:
+  - Thriller Wonderland
+  - ワンダーランド
+  - 두근두근 놀이공원
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g2-event-1013
+- term_id: elmo_fg:event-nc-event-22hallo
+  canonical_cn: 诡海迷航
+  category: event
+  aliases:
+  - Strange Blue
+  - ストレンジブルー
+  - 기이한 항해
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-nc-event-22hallo
+- term_id: elmo_fg:event-g1-ev--8-2-1
+  canonical_cn: 猎兔行动
+  category: event
+  aliases:
+  - Operation Rabbit Hunt
+  - ウサギ狩り作戦
+  - 헌팅 래빗 작전
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--8-2-1
+- term_id: elmo_fg:event-nc-collab-23sg
+  canonical_cn: 境界干涉的延迟选择
+  category: event
+  aliases:
+  - Retrocausal Trie Interference
+  - 境界干渉のディレイチョイス
+  - 경계간섭의 딜레이드 초이스
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-nc-collab-23sg
+- term_id: elmo_fg:event-g1-ev--49-0-0
+  canonical_cn: 一币之遥
+  category: event
+  aliases:
+  - One Coin Short
+  - 一枚の重み
+  - 한푼차이
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--49-0-0
+- term_id: elmo_fg:event-nc-event-22tana
+  canonical_cn: 星桥祈愿坊
+  category: event
+  aliases:
+  - Wishing Starbridge Workshop
+  - ほしあいファクトリー
+  - 오작교 방앗간
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-nc-event-22tana
+- term_id: elmo_fg:event-g1-ev--14-1-1
+  canonical_cn: 独法师
+  category: event
+  aliases:
+  - Solitaire
+  - 独法師
+  - 외톨이
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--14-1-1
+- term_id: elmo_fg:event-g1-ev--19-1-1
+  canonical_cn: 荣耀日
+  category: event
+  aliases:
+  - Glory Day
+  - 영광의 날
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--19-1-1
+- term_id: elmo_fg:event-g1-ev--40-1-1First
+  canonical_cn: 碧海秘闻
+  category: event
+  aliases:
+  - Far Side of the Sea
+  - 碧海秘話
+  - 바다 저 멀리
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--40-1-1First
+- term_id: elmo_fg:event-g1-ev--42-1-1First
+  canonical_cn: 茧中蝶影
+  category: event
+  aliases:
+  - Butterfly in a Cocoon
+  - 繭中の蝶
+  - 고치 속 나비
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--42-1-1First
+- term_id: elmo_fg:event-g1-ev--43-0-1
+  canonical_cn: 暗金潮
+  category: event
+  aliases:
+  - Bounty Feast
+  - 闇懸金
+  - 현상금 축제
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--43-0-1
+- term_id: elmo_fg:event-g1-ev--64-1-0
+  canonical_cn: 镜扉的永恒
+  category: event
+  aliases:
+  - Through the Looking-Glass
+  - 鏡の扉の永遠
+  - 거울 문의 영원
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--64-1-0
+- term_id: elmo_fg:event-g2-event-2032
+  canonical_cn: 寂静的匹丝缇
+  category: event
+  aliases:
+  - Silenced Pistis
+  - 静寂のピスティス
+  - 정적의 피스티
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g2-event-2032
+- term_id: elmo_fg:event-nc-event-22white
+  canonical_cn: 满心可可屋
+  category: event
+  aliases:
+  - Heartfelt House of Cocoa
+  - まごころチョコラトリー
+  - 코코아 풀하우스
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-nc-event-22white
+- term_id: elmo_fg:event-g1-ev--32-1-1
+  canonical_cn: VA-11 HALL-A 联动 · 瓦尔哈拉
+  category: event
+  aliases:
+  - VA-11 HALL-A Collaboration
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--32-1-1
+- term_id: elmo_fg:event-g1-ev--34-1-1First
+  canonical_cn: 诡疫狂潮
+  category: event
+  aliases:
+  - Freaky Pandemic
+  - 怪夜狂騒劇
+  - 팬텀 신드롬
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--34-1-1First
+- term_id: elmo_fg:event-g1-ev--35-1-1First
+  canonical_cn: 雪夜杀礼异想曲
+  category: event
+  aliases:
+  - A Snowy Night Capriccio
+  - 雪夜の無礼講ノクターン
+  - 거룩한 밤 광상곡
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--35-1-1First
+- term_id: elmo_fg:event-g1-ev--37-1-1
+  canonical_cn: 照相馆谜题
+  category: event
+  aliases:
+  - The Photo Studio Mystery
+  - 写真館の謎
+  - 사진관 미스테리
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--37-1-1
+- term_id: elmo_fg:event-g1-ev--38-0-1
+  canonical_cn: 梦间剧
+  category: event
+  aliases:
+  - Il Teatrino
+  - 夢中劇
+  - 몽중극
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--38-0-1
+- term_id: elmo_fg:event-g1-ev--50-1-1
+  canonical_cn: 焙炒爱意
+  category: event
+  aliases:
+  - Love Bakery
+  - 愛を焙炒
+  - 사랑의 조리법
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--50-1-1
+- term_id: elmo_fg:event-g1-ev--57-0-1
+  canonical_cn: 雪浪映花颜
+  category: event
+  aliases:
+  - The Glistening Bloom
+  - 雪波に映る花顔
+  - 눈 파도가 비춘 꽃의 얼굴
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--57-0-1
+- term_id: elmo_fg:event-g1-ev--59-a-1-start
+  canonical_cn: 迷笼猜想
+  category: event
+  aliases:
+  - Maze Guess
+  - パズルボックスの予想
+  - 문제상자 가설
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--59-a-1-start
+- term_id: elmo_fg:event-g1-ev--61-1-1
+  canonical_cn: 思域迷航
+  category: event
+  aliases:
+  - Lost in Thoughts
+  - 思考域の迷路
+  - 사고영역 항해
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--61-1-1
+- term_id: elmo_fg:event-g1-ev--62-1
+  canonical_cn: 许可！二次加载
+  category: event
+  aliases:
+  - Permitted! Reloading...
+  - 確認! Reloading...
+  - 퍼미션 리로딩
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--62-1
+- term_id: elmo_fg:event-g1-ev--7-1-4-Point3498
+  canonical_cn: 十字基底
+  category: event
+  aliases:
+  - Cross Base
+  - 十字の基底
+  - 십자 기저
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--7-1-4-Point3498
+- term_id: elmo_fg:event-g1-ev--73-A-2
+  canonical_cn: 蝴蝶星云
+  category: event
+  aliases:
+  - Butterfly Nebula
+  - 蝶の星雲
+  - 나비 성운
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--73-A-2
+- term_id: elmo_fg:event-g1-ev--79-1-1
+  canonical_cn: 铁雨礼赞-序
+  category: event
+  aliases:
+  - Steel Rain Salute - Prelude
+  - 鉄雨礼賛-序
+  - 강철비 예찬-프롤로그
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g1-ev--79-1-1
+- term_id: elmo_fg:event-g2-event-1001
+  canonical_cn: 狂想四重奏
+  category: event
+  aliases:
+  - Rhapsody Quartet
+  - 랩소디 콰르텟
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g2-event-1001
+- term_id: elmo_fg:event-g2-event-1002
+  canonical_cn: 拂晓的回响
+  category: event
+  aliases:
+  - Echo of Dawn
+  - 暁の反響
+  - 새벽의 메아리
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g2-event-1002
+- term_id: elmo_fg:event-g2-event-1005
+  canonical_cn: 驻足之地
+  category: event
+  aliases:
+  - Halting Station
+  - 根拠地
+  - 발 디딜 곳
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g2-event-1005
+- term_id: elmo_fg:event-g2-event-1006
+  canonical_cn: 匿影而生
+  category: event
+  aliases:
+  - Ex Umbra
+  - 影に生きる者
+  - EX UMBRA
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g2-event-1006
+- term_id: elmo_fg:event-g2-event-1007
+  canonical_cn: 逃离赛博格
+  category: event
+  aliases:
+  - Escape from Cyborg
+  - それぞれの立場
+  - 각자의 입장
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g2-event-1007
+- term_id: elmo_fg:event-g2-event-1008
+  canonical_cn: 心智洄游·纪念日礼赞
+  category: event
+  aliases:
+  - Neural Migration - 404 Found
+  - メンタル回遊・記念日の礼賛
+  - 마인드 회유·기념일 예찬
+  - 纪念日礼赞
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g2-event-1008
+- term_id: elmo_fg:event-g2-event-1009
+  canonical_cn: 心智洄游·共诉隐匿时
+  category: event
+  aliases:
+  - Neural Migration - Into the Shadows
+  - メンタル回遊・密やかな共鳴
+  - 마인드 회유·함께 진실을 이야기할 때
+  - 共诉隐匿时
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g2-event-1009
+- term_id: elmo_fg:event-g2-event-1010
+  canonical_cn: 烟火重燃之时
+  category: event
+  aliases:
+  - Life Rekindled
+  - 花火再び
+  - 응답 없음
+  - 烟火迎春归
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g2-event-1010
+- term_id: elmo_fg:event-g2-event-1011
+  canonical_cn: 心智洄游·素银匿信
+  category: event
+  aliases:
+  - Neural Migration - Silvered Whispers
+  - メンタル回遊・シルバーレター
+  - 마인드 회유·흰눈에 감춘 편지
+  - 素银匿信
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g2-event-1011
+- term_id: elmo_fg:event-g2-event-1012
+  canonical_cn: 镜茧与囚蝶
+  category: event
+  aliases:
+  - Breaking Butterfly
+  - 繭と蝶
+  - 거울 고치와 죄수 나비
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g2-event-1012
+- term_id: elmo_fg:event-g2-event-1014
+  canonical_cn: 沉没夜潮
+  category: event
+  aliases:
+  - Turbulent Undercurrents
+  - 沈む夜潮
+  - 아물지 않는 상처
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g2-event-1014
+- term_id: elmo_fg:event-g2-event-1015
+  canonical_cn: 前进吧，王牌配送员！
+  category: event
+  aliases:
+  - Advance! Miss Courier!
+  - それいけ！エース配達員
+  - 전진하라, 에이스 택배원!
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g2-event-1015
+- term_id: elmo_fg:event-g2-event-1016
+  canonical_cn: 虚境新始
+  category: event
+  aliases:
+  - Project Neural Convergence
+  - クラウド再始動
+  - 허구에서의 새 시작
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g2-event-1016
+- term_id: elmo_fg:event-g2-event-1017
+  canonical_cn: 骐骥踏光时
+  category: event
+  aliases:
+  - Unto The Radiance
+  - 千里の時を駆け巡って
+  - 준마가 빛 밟을 때
+  - 瑞骋迎春至
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g2-event-1017
+- term_id: elmo_fg:event-g2-event-1020
+  canonical_cn: 琥珀月光
+  category: event
+  aliases:
+  - Battlefield Livestream
+  - 戦場ライブ配信
+  - 전장 생중계
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g2-event-1020
+- term_id: elmo_fg:event-g2-event-2004
+  canonical_cn: 循迹追演
+  category: event
+  aliases:
+  - Vestigial Display
+  - 追跡劇
+  - 공연 의뢰
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g2-event-2004
+- term_id: elmo_fg:event-g2-event-2029
+  canonical_cn: 忒弥斯棋局
+  category: event
+  aliases:
+  - Themis' Game
+  - テミスの棋局
+  - 테미스의 대국
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g2-event-2029
+- term_id: elmo_fg:event-g2-event-2031
+  canonical_cn: 梦中的永无岛
+  category: event
+  aliases:
+  - Dreambound Neverland
+  - 夢に見たネバーランド
+  - 꿈속의 네버랜드
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g2-event-2031
+- term_id: elmo_fg:event-g2-event-2033
+  canonical_cn: 金翅雀与橄榄枝
+  category: event
+  aliases:
+  - Unbound Peacebringer
+  - ゴシキヒワとオリーブの枝
+  - 카나리아와 올리브
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-g2-event-2033
+- term_id: elmo_fg:event-nc-collab-23sg_prologue
+  canonical_cn: 同行礼遇-相位偏移的预实验
+  category: event
+  aliases:
+  - Precious Company - Preview of Displacement
+  - 同行礼遇-位相偏移のプレリミナリー
+  - 동행예우-위상편이의 프리리미너리
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-nc-collab-23sg_prologue
+- term_id: elmo_fg:event-nc-companionship-24myth
+  canonical_cn: 同行礼遇-魔境异闻录
+  category: event
+  aliases:
+  - 同行礼遇-魔界異聞録
+  - 동행예우-마경이문록
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-nc-companionship-24myth
+- term_id: elmo_fg:event-nc-companionship-2year
+  canonical_cn: 同行礼遇-盛夜将近
+  category: event
+  aliases:
+  - Precious Company - Imminent Gala
+  - 同行礼遇-来たれ盛夜
+  - 동행예우-성야가 다가온다
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-nc-companionship-2year
+- term_id: elmo_fg:event-nc-event-22child
+  canonical_cn: 雪境奇缘
+  category: event
+  aliases:
+  - Snowy Encounters
+  - ウィンターランド
+  - 설중기연
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-nc-event-22child
+- term_id: elmo_fg:event-nc-event-22christ
+  canonical_cn: 寻星协奏曲
+  category: event
+  aliases:
+  - Starchasers' Concerto
+  - ステラコンチェルト
+  - 별을 찾는 협주곡
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-nc-event-22christ
+- term_id: elmo_fg:event-nc-event-22fool
+  canonical_cn: 愚者二象性
+  category: event
+  aliases:
+  - Fool's Duality
+  - 双対性フール
+  - 바보의 이중성
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-nc-event-22fool
+- term_id: elmo_fg:event-nc-event-23april
+  canonical_cn: 长夜异谭
+  category: event
+  aliases:
+  - Magrasean Nights
+  - ミッドナイトサガ
+  - 장야이담
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-nc-event-23april
+- term_id: elmo_fg:event-nc-event-23spring
+  canonical_cn: 迎春闹园记
+  category: event
+  aliases:
+  - Chinese New Year
+  - 迎春鬧園記
+  - 새해 대소동
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-nc-event-23spring
+- term_id: elmo_fg:event-nc-event-24spring
+  canonical_cn: 喧禧辞岁记
+  category: event
+  aliases:
+  - Lunar Conviviality
+  - 喧禧辞歳記
+  - 요란한 송년회
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-nc-event-24spring
+- term_id: elmo_fg:event-nc-event-24summer_cargo
+  canonical_cn: 热海飙运
+  category: event
+  aliases:
+  - Summertide Delivery
+  - デリバリー大作戦
+  - 써머 딜리버리
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-nc-event-24summer_cargo
+- term_id: elmo_fg:event-nc-event-stella
+  canonical_cn: 星耀盛典
+  category: event
+  aliases:
+  - Iridescent Musicale
+  - ギャラクティック★アイドル
+  - 스텔라 스테이지
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-nc-event-stella
+- term_id: elmo_fg:event-nc-event-symphony
+  canonical_cn: 星海巡音
+  category: event
+  aliases:
+  - Melodious Macrocosm
+  - シンフォニックユニバース
+  - 심포니 유니버스
+  summary_cn: ''
+  sources:
+  - elmo:feat/glossary.json#event-nc-event-symphony
+- term_id: elmo_fg:person-闪电
+  canonical_cn: 闪电
+  category: person
+  aliases:
+  - Groza
+  - グローザ
+  - 그로자
+  summary_cn: 成熟稳重的精英人形，当之无愧的小队核心。就算小队成员性格迥异，她也能很好地统合起众人的力量。只要有她在，一切都不会成为问题。
+  sources:
+  - elmo:feat/glossary.json#person-闪电
+- term_id: elmo_fg:person-海伦
+  canonical_cn: 海伦
+  category: person
+  aliases:
+  - Helen
+  - ヘレン
+  - 헬렌
+  summary_cn: 外表温柔，且非常擅长利用规则，并善于通过某些漏洞达到自己想要完成的目的。具有超强的洞悉能力，总是能透过人类的表面行为看穿其内心的本质。在与身边的人相处时，偶尔会用恶作剧的方式与对方拉近关系，引导察觉不到自身心意的人顿悟，并协助对方克服自身的弱点。而在必要的时刻，她也甘愿牺牲自己来守护身边重要的人。
+  sources:
+  - elmo:feat/glossary.json#person-海伦
+- term_id: elmo_fg:person-美玲
+  canonical_cn: 美玲
+  category: person
+  aliases:
+  - Mayling
+  - メイリン
+  - 메이링
+  summary_cn: 善良活泼，任劳任怨的艾莫号首席机械师。偶尔眼圈红红，想要反抗不公平的薪酬制度，却又会被一瓶米酒收买。今天的她，还会在整备室醒来吗？
+  sources:
+  - elmo:feat/glossary.json#person-美玲
+- term_id: elmo_fg:person-莱娅
+  canonical_cn: 莱娅
+  category: person
+  aliases:
+  - Leva
+  - リヴァ
+  - 리바
+  summary_cn: 如果觉得眼前的人形亲切友善，那多半已经踏入她的陷阱之中了。倘若未能及时察觉，接下来的一切损失，莱娅概不负责，除非……这个人是你。 “指挥官，不会是故意吃亏的吧？哼哼♪那也无所谓，你想让我怎么对你负责呢？”
+  sources:
+  - elmo:feat/glossary.json#person-莱娅
+- term_id: elmo_fg:person-春田
+  canonical_cn: 春田
+  category: person
+  aliases:
+  - Springfield
+  - スプリングフィールド
+  - 스프링필드
+  summary_cn: 温柔坚强，善解人意，在不同人群中游走而不露把柄的机敏人形。包容的背后是对原则的坚持，而春田的原则只有一个——朋友和重要之人，她全都要守护好。
+  sources:
+  - elmo:feat/glossary.json#person-春田
+- term_id: elmo_fg:person-可露凯
+  canonical_cn: 可露凯
+  category: person
+  aliases:
+  - Klukai
+  - クルカイ
+  - 클루카이
+  summary_cn: 优雅而冷静，拥有绝对自信的人形，励志将H.I.D.E. 404全员精英化。只有熟悉她的人才知道，在可露凯的强势与严苛背后，有着怎样的柔软与珍惜。
+  sources:
+  - elmo:feat/glossary.json#person-可露凯
+- term_id: elmo_fg:person-纳美西丝
+  canonical_cn: 纳美西丝
+  category: person
+  aliases:
+  - Nemesis
+  - ネメシス
+  - 네메시스
+  summary_cn: 热衷神秘学与占卜，随身携带神奇的占卜道具“棱镜”。而占卜的结果，通常会被她用充满神秘色彩、令人费解的语言风格表达出来。但她仍是非常可靠的同伴——除了难以沟通之外。
+  sources:
+  - elmo:feat/glossary.json#person-纳美西丝
+- term_id: elmo_fg:person-寇尔芙
+  canonical_cn: 寇尔芙
+  category: person
+  aliases:
+  - Colphne
+  - コルフェン
+  - 콜펜
+  summary_cn: 虽然时常看起来热情洋溢，但偶尔也会露出完全不同的冷淡表情。她手中的针剂，究竟是用来救死扶伤，还是用来置人于死地？
+  sources:
+  - elmo:feat/glossary.json#person-寇尔芙
+- term_id: elmo_fg:person-杜莎妮
+  canonical_cn: 杜莎妮
+  category: person
+  aliases:
+  - Dushevnaya
+  - ドゥシェーヴヌイ
+  - 드셰브니
+  summary_cn: 失去心智记录而内心敏感的人形，执着地追寻着自己的过去，也会全力以赴地对待别人的请求。表达情绪的方式有些夸张和中二，时常令人不知所谓，但其实，她也在以此掩盖着自己的尴尬无措。
+  sources:
+  - elmo:feat/glossary.json#person-杜莎妮
+- term_id: elmo_fg:person-夏克里
+  canonical_cn: 夏克里
+  category: person
+  aliases:
+  - Sharkry
+  - シャークリー
+  - 샤크리
+  summary_cn: 散发着“小恶魔”气息的人形，她的甜蜜微笑下隐藏着可爱心机。她要的不止是舞台，更是客人们永不枯竭的爱意哦♥
+  sources:
+  - elmo:feat/glossary.json#person-夏克里
+- term_id: elmo_fg:person-维普蕾
+  canonical_cn: 维普蕾
+  category: person
+  aliases:
+  - Vepley
+  - ヴェプリー
+  - 베프리
+  summary_cn: 活跃在“战场”这个特殊舞台上的偶像！每天都在为了下一场演出做着万全的准备——这样，就不会再轻易摔倒或者撞到其他人了吧。
+  sources:
+  - elmo:feat/glossary.json#person-维普蕾
+- term_id: elmo_fg:person-莱娜
+  canonical_cn: 莱娜
+  category: person
+  aliases:
+  - Lenna
+  - レナ
+  - 레나
+  summary_cn: 开朗而有亲和力的人形，倾尽全力守护着珍视的家人。日渐沉稳的她，会在对外沟通中展露完美的笑容，也会在见到家人时“强行”献上真诚的拥抱。
+  sources:
+  - elmo:feat/glossary.json#person-莱娜
+- term_id: elmo_fg:person-桑朵莱希
+  canonical_cn: 桑朵莱希
+  category: person
+  aliases:
+  - Centaureissi
+  - センタウレイシー
+  - 센타우레이시
+  summary_cn: 恭谦却又坚守原则的人形。她会调制香气四溢的咖啡，也会坚定地守护咖啡馆——这便是“方糖”无可取代的屏障。
+  sources:
+  - elmo:feat/glossary.json#person-桑朵莱希
+- term_id: elmo_fg:person-索米
+  canonical_cn: 索米
+  category: person
+  aliases:
+  - Suomi
+  - スオミ
+  - 수오미
+  summary_cn: 善良认真、富有使命感的可爱人形。她会为了社区中的同伴们勇敢出发，也会为了寻找珍视之人而漂泊。放心地将事情交给她吧，她绝不会辜负你的信任与使命。
+  sources:
+  - elmo:feat/glossary.json#person-索米
+- term_id: elmo_fg:person-莉塔拉
+  canonical_cn: 莉塔拉
+  category: person
+  aliases:
+  - Littara
+  - リッタラ
+  - 리타라
+  summary_cn: 极致内向、需要通过笔谈来交流的人形。但她也拥有极致的缜密和周全，在团队中担任着“军师”般的角色。更换烙印型号后的她更加可靠，日复一日地支撑着伙伴们的梦想。
+  sources:
+  - elmo:feat/glossary.json#person-莉塔拉
+- term_id: elmo_fg:person-克罗丽科
+  canonical_cn: 克罗丽科
+  category: person
+  aliases:
+  - Krolik
+  - キャロリック
+  - 캐롤릭
+  summary_cn: 性格稍显暴躁，对与自己无关的事务没什么兴趣，但拥有无可指摘的责任心。就算是类似“担任纳美西丝专属翻译官”这样完全不喜欢的任务，她也会尽心完成。
+  sources:
+  - elmo:feat/glossary.json#person-克罗丽科
+- term_id: elmo_fg:person-绛雨
+  canonical_cn: 绛雨
+  category: person
+  aliases:
+  - Jiangyu
+  - 絳雨
+  - 강우
+  summary_cn: 如鼓点般活泼而热烈的人形，大大咧咧地追随着老姐的脚步。她与乐队的同伴们四处行走，为“季风”带来新奇而燥热的音符。
+  sources:
+  - elmo:feat/glossary.json#person-绛雨
+- term_id: elmo_fg:person-维尔德
+  canonical_cn: 维尔德
+  category: person
+  aliases:
+  - Welrod
+  - ウェルロッド
+  - 웰로드
+  summary_cn: 平时说话时习惯以自我为中心，对队友显得有些严厉。实际上非常重视伙伴，努力地帮助每一个人。对自己的判断力尤其自信，乐于评判事物的对错并会为了维护心中的正义而采取行动。内心很温柔，但不擅长表达对他人的关心。本人也对此很烦恼，需要得到伙伴们的包容和理解。当故作强势的姿态被人拆穿时，会表现出意外可爱的一面。
+  sources:
+  - elmo:feat/glossary.json#person-维尔德
+- term_id: elmo_fg:person-玛绮朵
+  canonical_cn: 玛绮朵
+  category: person
+  aliases:
+  - Makiatto
+  - マキアート
+  - 마키아토
+  summary_cn: 冷静高傲、不善表达的别扭人形。喜欢毛绒绒的小动物，也喜欢糖分超标的玛奇朵。总是独来独往的她，目光却常常停留在某一处。到底什么时候，她才能获得想要的回应呢？
+  sources:
+  - elmo:feat/glossary.json#person-玛绮朵
+- term_id: elmo_fg:person-洛贝拉
+  canonical_cn: 洛贝拉
+  category: person
+  aliases:
+  - Robella
+  - ロベラ
+  - 로벨라
+  summary_cn: 表面上抉择果断，做事雷厉风行的洛贝拉，其实在看不见的地方，已经独自一人纠结很久了。她的敏感、温柔和纤细，是只有你能看见的东西。 “太累的话，接下来的工作就交给我吧……我可不希望，指挥官缺席一会的作战会议。“
+  sources:
+  - elmo:feat/glossary.json#person-洛贝拉
+- term_id: elmo_fg:person-索普
+  canonical_cn: 索普
+  category: person
+  aliases:
+  - Soppo
+  - ソップ
+  - 소프
+  summary_cn: 活泼好动、热爱战斗的人形，心思比较简单，喜欢直来直往做事，鲜少深度思考，会无条件地相信自己的队友，并遵从你的一切命令。 “指挥官，接下来我们去做什么？没想好？那……不如一起去玩吧——”
+  sources:
+  - elmo:feat/glossary.json#person-索普
+- term_id: elmo_fg:person-乌尔丽德
+  canonical_cn: 乌尔丽德
+  category: person
+  aliases:
+  - Ullrid
+  - ウルリド
+  - 울리드
+  summary_cn: 心怀远大理想的人形。果敢的性格和超强的行动力，让同伴们聚集到她的身边。但满载期望的她，偶尔也会希望在一个静谧的角落里卸下重担、休息片刻。
+  sources:
+  - elmo:feat/glossary.json#person-乌尔丽德
+- term_id: elmo_fg:person-纳甘
+  canonical_cn: 纳甘
+  category: person
+  aliases:
+  - Nagant
+  - ナガン
+  - 나강
+  summary_cn: 喜欢故作成熟的人形。仰慕英雄、想要成为英雄。即使离开战场，她也要作为治安人形继续发光发热。 被她守护的居民们，享受着每一个宁静的夜晚。
+  sources:
+  - elmo:feat/glossary.json#person-纳甘
+- term_id: elmo_fg:person-代理人
+  canonical_cn: 代理人
+  category: person
+  aliases:
+  - Agent
+  - エージェント
+  - 에이전트
+  summary_cn: 冷静严厉的铁血女仆长，曾经是铁血中主脑伊莱莎之下的最高存在。因你的救赎与招揽率领铁血加入格里芬，并从此成为你最忠诚、最强大的女仆。 “主人，您身边的不可回收垃圾似乎越来越多了，我帮您清理掉吧？……呵呵，开玩笑的。”
+  sources:
+  - elmo:feat/glossary.json#person-代理人
+- term_id: elmo_fg:person-黛烟
+  canonical_cn: 黛烟
+  category: person
+  aliases:
+  - Daiyan
+  - 黛煙
+  - 대연
+  summary_cn: 温柔内敛的人形，背着古筝与“季风”乐队的同伴们四处漂泊。拨弄琴弦，唤起的是听者心中埋藏最深的愿望——她聆听着一切，也包容着一切。
+  sources:
+  - elmo:feat/glossary.json#person-黛烟
+- term_id: elmo_fg:person-琳德
+  canonical_cn: 琳德
+  category: person
+  aliases:
+  - Lind
+  - リンド
+  - 린드
+  summary_cn: 外表看似暴躁、实则内心敏感的人形，常常勉强自己做不擅长的事又陷入自我厌恶。喜欢熬夜听深夜电台，如果不及时摄取糖分的话就容易犯恶心。非常讨厌野蛮的暴力，不过她认为武器只是一种文明有效的解决手段，所以用枪并不在这个范畴内。
+    “摄入糖分过多会故障，但不摄入的话我现在立刻就会报废，所以还是吃吧……唔姆。指挥官也要来一块吗？”
+  sources:
+  - elmo:feat/glossary.json#person-琳德
+- term_id: elmo_fg:person-樱花
+  canonical_cn: 樱花
+  category: person
+  aliases:
+  - Sakura
+  - サクラ
+  - 사쿠라
+  summary_cn: “樱花吉运”创始人兼配送员，活跃于卫星城及周边污染区，与身为货车导航系统的“同伴”一起，致力于用物流为居民们创造更好的生活体验。虽然内向又倒霉，但努力认真的工作态度，也曾让她获得过王牌配送员的称号哦。如今的她早已成长为独当一面的专业人士，但她更庆幸的是，未来前进的道路，能与你共同见证。
+    “如果这些努力，能换来指挥官的称
+  sources:
+  - elmo:feat/glossary.json#person-樱花
+- term_id: elmo_fg:person-维克托
+  canonical_cn: 维克托
+  category: person
+  aliases:
+  - Vector
+  - ヴェクター
+  - 벡터
+  summary_cn: 习惯性悲观的人形，但作为 H.I.D.E. 404第二分队的队长，无论演算出何等让人绝望的结果，维克托也绝对会坚守到最后一刻，与小队一起直面困境。
+  sources:
+  - elmo:feat/glossary.json#person-维克托
+- term_id: elmo_fg:person-埃芙
+  canonical_cn: 埃芙
+  category: person
+  aliases:
+  - Alva
+  - アルヴァ
+  - 앨바
+  summary_cn: 外表冷淡，内心纤细的战术人形。虽然可能只是看似随意而无感情的应承，却会真的把对方的需求、意见放在心里，并找机会去满足。会注意到容易被忽略的细小反应和情绪，对环境也比较敏感，但也因此容易被环境氛围所影响。
+    “我以为时间会改变很多事……不过，现在看来，您没有变，我们也没有变……只有世界每天都在变。”
+  sources:
+  - elmo:feat/glossary.json#person-埃芙
+- term_id: elmo_fg:person-威玛西娜
+  canonical_cn: 威玛西娜
+  category: person
+  aliases:
+  - Voymastina
+  - ヴォイマスティナ
+  - 보이마스티나
+  summary_cn: 无论是多困难的任务，威玛西娜都有办法给出可行的执行方案。在队伍中，她是最锋利的刀，最坚固的盾，也是整个计划最为可靠的一环。不过有些时候，你会感慨，还好她从未出现在你的对面。
+    “想要成为‘最强人形’，战术、效率、经验……每一样都不可或缺。”
+  sources:
+  - elmo:feat/glossary.json#person-威玛西娜
+- term_id: elmo_fg:person-芙铃
+  canonical_cn: 芙铃
+  category: person
+  aliases:
+  - Faelynn
+  - フェアリン
+  - 페일린
+  summary_cn: 芙铃的记忆中堆积着沉痛与压抑的秘密，不过她的心智仍然透露出一抹亮色，因为每一朵乌云都被纯真的暖阳照耀。 “主人，无论您离开多久，我……我都会乖乖等着您回家的！”
+  sources:
+  - elmo:feat/glossary.json#person-芙铃
+- term_id: elmo_fg:person-六分仪
+  canonical_cn: 六分仪
+  category: person
+  aliases:
+  - Sextans
+  - セクスタンス
+  - 섹스턴스
+  summary_cn: 身形敏捷、精于谋划的人形，权限曾隶属于奥尔劳格财团，在重要的任务失败后遭到废弃，心智严重损坏，随后被艾莫号救助，成为大家可靠的同伴。 “比起我从前的同僚，您身边的人形们似乎有些……单纯呢。”
+  sources:
+  - elmo:feat/glossary.json#person-六分仪
+- term_id: elmo_fg:person-朝晖
+  canonical_cn: 朝晖
+  category: person
+  aliases:
+  - Zhaohui
+  - 朝暉
+  - 조휘
+  summary_cn: 战斗经验丰富的冷面人形，不拘小节，行事果断。身为季风小队的队长，她擅长作战和处理小队事务，但在缓和气氛方面还是个初学者。放心接纳她吧，追寻正义的侠客总是值得信任。
+  sources:
+  - elmo:feat/glossary.json#person-朝晖
+- term_id: elmo_fg:person-米什缇
+  canonical_cn: 米什缇
+  category: person
+  aliases:
+  - Mechty
+  - ミシュティ
+  - 미슈티
+  summary_cn: 除了打游戏、看漫画，无论做什么都懒洋洋的人形，拥有在任何地方任何状态下安然入睡的绝技。看似将躺平发挥到极致的她，在危机时刻也会显露出可靠的一面——但本人觉得最好还是不要有“危急时刻”比较好啦……
+  sources:
+  - elmo:feat/glossary.json#person-米什缇
+- term_id: elmo_fg:person-安朵丝
+  canonical_cn: 安朵丝
+  category: person
+  aliases:
+  - Andoris
+  - アンドリス
+  - 안도리스
+  summary_cn: 温柔亲和的人形，即使有着性能上的限制，也没有自艾自怨，一直积极地寻找着自己的归宿，并包容着身边的每一个人，也许在不知不觉间，她也成为了其他人的归宿。
+  sources:
+  - elmo:feat/glossary.json#person-安朵丝
+- term_id: elmo_fg:person-巴希达
+  canonical_cn: 巴希达
+  category: person
+  aliases:
+  - Balthilde
+  - バチルダ
+  - 바틸다
+  summary_cn: 作为人形，她给人的第一印象是个急性子，在与人沟通时容易焦躁，尤其被误解后，焦躁的情绪会更加明显，甚至到手足无措，钻牛角尖的程度。但实际上，这只是她不善表达自己的缘故。深入了解就能发现她认真细心，对待工作一丝不苟的态度。
+    “……保持微笑，眼神不要太凶，保持微笑……我看起来还是很严肃吗？我还在学习微笑，你有点耐心。”
+  sources:
+  - elmo:feat/glossary.json#person-巴希达
+- term_id: elmo_fg:person-芙洛伦
+  canonical_cn: 芙洛伦
+  category: person
+  aliases:
+  - Florence
+  - フローレンス
+  - 플로렌스
+  summary_cn: 热衷于追求刺激与愉悦的医疗人形，性格坦率而又擅于引诱。同时兼备高超的医疗技术与对于药剂调配的热忱，只不过，由于其性格原因，这份热情往往令人难以承受。
+    “这颗药，和这支注射器，以及我的惩罚，你想选哪一个呢？不论哪个都会非常舒服的哦。”
+  sources:
+  - elmo:feat/glossary.json#person-芙洛伦
+- term_id: elmo_fg:person-佩莉
+  canonical_cn: 佩莉
+  category: person
+  aliases:
+  - Peri
+  - ペリー
+  - 페리
+  summary_cn: 体型娇小，却有着远大志向的可爱人形。追随着师父的脚步，佩莉逐渐成长为独当一面的暗商。活泼乐观的性格为她争取到许多客户的信任，精明老道的眼光也总能让她避开麻烦。一切的努力都是为了成为一个超酷的靠谱人形，所以偶尔也尝试着多依靠她一下吧？
+  sources:
+  - elmo:feat/glossary.json#person-佩莉
+- term_id: elmo_fg:person-塞布丽娜
+  canonical_cn: 塞布丽娜
+  category: person
+  aliases:
+  - Sabrina
+  - サブリナ
+  - 사브리나
+  summary_cn: 热衷美食研究并享受着美食的人形，厨房是她的新战场。乐于分享自己的做饭过程，香气或许存在界限，但她的笑容却能随着网络，感染每一名观众。
+  sources:
+  - elmo:feat/glossary.json#person-塞布丽娜
+- term_id: elmo_fg:person-米蒂尔
+  canonical_cn: 米蒂尔
+  category: person
+  aliases:
+  - Mityl
+  - ミティール
+  - 미틸
+  summary_cn: 活跃却给人虚无缥缈的印象，喜欢集体活动，总是跟风模仿别人，不喜欢一个人待着。无事可做时会和卡萝一起直播，靠着惟妙惟肖的扮演和天然呆的一面，获得了观众们的认可。生活中经常做出一些无厘头的行为，但其实很擅长与人相处，会照顾伙伴们的情绪。战斗时喜欢冲在最前面，嘴里还会念叨奇怪的“咒语”。
+    “Rush B,GOGOGO!”
+  sources:
+  - elmo:feat/glossary.json#person-米蒂尔
+- term_id: elmo_fg:person-刘易斯
+  canonical_cn: 刘易斯
+  category: person
+  aliases:
+  - Lewis
+  - ルイス
+  - 루이스
+  summary_cn: 纯真无暇，永远保持一颗赤子之心的战术人形兼玩具设计师。力大无穷，对可爱的事物爱不释手。作为在玩具收藏业界的名人，刘易斯不在乎名声，也不追求回报，她只在乎自己为他人带去欢乐，以及守护孩童们拥有玩具时的笑容。作为玩具设计师的她会继续为未来设计玩具将美好传递下去，而作为战术人形的她会用武器确保那个未来的到来。
+  sources:
+  - elmo:feat/glossary.json#person-刘易斯
+- term_id: elmo_fg:person-刘莳
+  canonical_cn: 刘莳
+  category: person
+  aliases:
+  - Liushih
+  - 劉蒔
+  - 류시
+  summary_cn: 温和有礼、善良坚韧的人形，对价格和数字方面缺乏概念，因此个人用品极其昂贵，是人尽皆知的“富婆”。出手也非常大方，因为在她看来，将最好的资源毫无保留地给予珍视之人，是自己理所应当的责任。
+    “欢迎回来，长官！嗯……请问，您需要报销吗？”
+  sources:
+  - elmo:feat/glossary.json#person-刘莳
+- term_id: elmo_fg:person-妮基塔
+  canonical_cn: 妮基塔
+  category: person
+  aliases:
+  - Nikketa
+  - ニキータ
+  - 니키타
+  summary_cn: 坚持正义的治安人员、爱护孩子的温柔姐姐、花钱不眨眼的月光族——谁说这些身份不能是同一个人？奋战于守护正义的一线，妮基塔冷静地践行着自己的原则，但在面对你时，她也会流露出特别的一面。“我的工作告诉我，不要完全相信任何人。不过，BOSS是例外了，我们可是一起追逐正义的伙伴呢。”
+  sources:
+  - elmo:feat/glossary.json#person-妮基塔
+- term_id: elmo_fg:person-洛塔
+  canonical_cn: 洛塔
+  category: person
+  aliases:
+  - Lotta
+  - ロッタ
+  - 롯타
+  summary_cn: 因过于胆小而异常谨慎的人形，经常发现一些不易被察觉的细节。过于谨慎的性格让她在人际交往中也显得比较慢热，所以请多给她一些时间吧。
+  sources:
+  - elmo:feat/glossary.json#person-洛塔
+- term_id: elmo_fg:person-罗蕾莱
+  canonical_cn: 罗蕾莱
+  category: person
+  aliases:
+  - Loreley
+  - ローレライ
+  - 로렐라이
+  summary_cn: 神秘优雅的外表下，藏着暗涌般深沉而又大胆的欲望。没人能摸透她的想法，或许，她的真心只为一人而驻留。 “呵呵呵，指挥官查阅我的资料是对我有兴趣吗？如果您想知道更多的话，就应该亲自来找我。我会一点一滴，毫无保留地……将我的一切告诉您哦。”
+  sources:
+  - elmo:feat/glossary.json#person-罗蕾莱
+- term_id: elmo_fg:person-希丽雅
+  canonical_cn: 希丽雅
+  category: person
+  aliases:
+  - Cecilia
+  - セシリア
+  - 세실리아
+  summary_cn: 温柔亲切的战术人形，因性情仁厚憨实而深得同伴信任。比起战斗，似乎更擅长担任知心妹妹的角色，倾听与开解众人的苦恼。离开格里芬之后的多年独自历练，使她彻底发挥出了自身的优势，让言辞与慧眼成为了她独一无二的武器。为了支援身陷危机的指挥官，她不惜一切代价，以谈判专家的名义踏上了前途渺茫的旅程。希丽雅相信，变得更加成熟与坚韧的自
+  sources:
+  - elmo:feat/glossary.json#person-希丽雅
+- term_id: elmo_fg:person-科谢尼娅
+  canonical_cn: 科谢尼娅
+  category: person
+  aliases:
+  - Ksenia
+  - クシーニヤ
+  - 크세니아
+  summary_cn: 对赚钱有着异常执念的人形。努力赚钱再通通花掉，这种行为就是她安全感的来源。但与可靠的伙伴们一起工作的时光，同样是她的珍宝。
+  sources:
+  - elmo:feat/glossary.json#person-科谢尼娅
+- term_id: elmo_fg:person-奇塔
+  canonical_cn: 奇塔
+  category: person
+  aliases:
+  - Cheeta
+  - チータ
+  - 치타
+  summary_cn: 灵感源源不断的人形、格里芬的发明大王。多少次失败都无法停止她的脚步。层出不穷的鬼点子让人头痛，但她却又总能在关键时刻给出“天才”般的妙计。
+  sources:
+  - elmo:feat/glossary.json#person-奇塔
+- term_id: elmo_fg:person-伊格蕾塔
+  canonical_cn: 伊格蕾塔
+  category: person
+  aliases:
+  - Eagletta
+  - イグレッタ
+  - 이글레타
+  summary_cn: 从赛博传媒的演艺人形，到格里芬的战术人形，再到B.R.I.E.F.的赏金猎人——在追寻自我的剧目上，伊格蕾塔从未停止过探索的脚步。无论面对何种艰难的剧目，独立坚定的她，也总是能够演绎好沉稳可靠的角色。
+    “虽然已经不在聚光灯下了，但我自认为还是一个演员，只不过现在，我的舞台是整个世界。”
+  sources:
+  - elmo:feat/glossary.json#person-伊格蕾塔
+- term_id: elmo_fg:person-莫辛纳甘
+  canonical_cn: 莫辛纳甘
+  category: person
+  aliases:
+  - Mosin-Nagant
+  - モシン・ナガン
+  - 모신나강
+  summary_cn: 乐于助人、努力改善着消极心态的人形。绝不逃避是她的准则，打起精神就会全力以赴。心智里或许还藏着消极的念头，但她开朗的笑容与热心的行动，一定也鼓舞了不少同伴吧。
+  sources:
+  - elmo:feat/glossary.json#person-莫辛纳甘
+- term_id: elmo_fg:person-贝丝蒂
+  canonical_cn: 贝丝蒂
+  category: person
+  aliases:
+  - Basti
+  - バスティ
+  - 바스티
+  summary_cn: 很难去评价贝丝蒂的履历。在掌权者眼中，那是一份犯罪记录；在地方势力眼中，那是一纸恐吓信；而在指挥官眼中，那是一封动人的情书。 “Darling，想了解我的秘密吗？现在这样子可不够啊，你要大胆、再大胆一点——”
+  sources:
+  - elmo:feat/glossary.json#person-贝丝蒂
+- term_id: elmo_fg:person-琼玖
+  canonical_cn: 琼玖
+  category: person
+  aliases:
+  - Qiongjiu
+  - 瓊玖
+  - 경구
+  summary_cn: 停下脚步、担起重责的人形。为格里芬奉献出时间与精力，却又完好地保持着自我，这都多亏她精准高效的工作规划。绝不违背，绝不打破，比起更改计划，她更愿意去改变现实。
+  sources:
+  - elmo:feat/glossary.json#person-琼玖
+- term_id: elmo_fg:person-阿斯缇亚
+  canonical_cn: 阿斯缇亚
+  category: person
+  aliases:
+  - Asteria
+  - アステリア
+  - 아스테리아
+  summary_cn: 作为AR小队的成员之一，如今的她相比过去更加沉着冷静。在先后经历了M4离去与同指挥官分别之后，她变得愈发珍视身边的同伴。她行事以结果为导向，不太在意过程；加之少言寡语、不喜辩解，因此常常招致误解。往往直到她默默付出了许多之后，大家才能发觉她的良苦用心。而这正是独属于她的、温柔对待他人的方式。
+  sources:
+  - elmo:feat/glossary.json#person-阿斯缇亚
+- term_id: elmo_fg:person-托洛洛
+  canonical_cn: 托洛洛
+  category: person
+  aliases:
+  - Tololo
+  - トロロ
+  - 토로로
+  summary_cn: 与星空相伴的安静人形。沉默之下，是纤细而敏感的内心。万物沉睡时，她将自己寄托于浩瀚星河，夜空则为其变幻闪烁。
+  sources:
+  - elmo:feat/glossary.json#person-托洛洛
+- term_id: elmo_fg:person-比悠卡
+  canonical_cn: 比悠卡
+  category: person
+  aliases:
+  - Belka
+  - ビヨーカ
+  - 비욜카
+  summary_cn: 天真、活泼，无害的小心机写在脸上。对指挥官和姐姐绝对忠诚，致力于成为人见人爱的精英人形。有她在，就不用担心气氛冷场啦！
+  sources:
+  - elmo:feat/glossary.json#person-比悠卡
+- term_id: elmo_fg:person-OTs-14
+  canonical_cn: OTs-14
+  category: person
+  aliases:
+  - OTs14
+  summary_cn: 冷静严肃、高傲自信的第三代人形。改造为她带来了无与伦比的强大力量，也让她比过去更为强硬——这足以将她那隐约的不安与脆弱藏好。 “今天的计划制定的如何？指挥官，稍微也让我听听吧？“
+  sources:
+  - elmo:feat/glossary.json#person-OTs-14
+- term_id: elmo_fg:person-哈卜茜
+  canonical_cn: 哈卜茜
+  category: person
+  aliases:
+  - Harpsy
+  - ハープシー
+  - 하프시
+  summary_cn: 404二队的成员，在队伍中是强大的技术支持。胆小怕事是她容易给人留下的第一印象，但负责到底才是她能够成为404一员的决定因素。总在追求安全感的她除了不断精进技术，也在努力克服着自己的缺点。不妨摸摸这只内向小猫的头，给她点鼓励吧？
+  sources:
+  - elmo:feat/glossary.json#person-哈卜茜
+- term_id: elmo_fg:person-秋桦
+  canonical_cn: 秋桦
+  category: person
+  aliases:
+  - Qiuhua
+  - 秋樺
+  - 추화
+  summary_cn: 热情直爽，豁达乐观的高能量人形。身为黄区美食猎人，为改变人们食不果腹的困境而努力开发着新食材。路见不平拔刀相助是她的日常，绝不让一个话茬子落在地上是她的信条。“虽然我对锅包肉里加番茄酱还是不能苟同，但如果合你的口味，咱也不是不能忍了。”
+  sources:
+  - elmo:feat/glossary.json#person-秋桦
+- term_id: elmo_fg:person-佩里缇亚
+  canonical_cn: 佩里缇亚
+  category: person
+  aliases:
+  - Peritya
+  - ペリティア
+  - 페리티아
+  summary_cn: 战斗、生存，以及各种新奇的情绪，都是这广袤世界的一部分，在她看来，相较电子世界，这样广袤的世界充满了未知的趣味……嗯，那朵云终于遮住了太阳，躺下休息一会吧。
+  sources:
+  - elmo:feat/glossary.json#person-佩里缇亚
+- term_id: elmo_fg:person-翡图萨
+  canonical_cn: 翡图萨
+  category: person
+  aliases:
+  - Phaetusa
+  - パエトゥーサ
+  - 파에투사
+  summary_cn: 温和包容，如拂面春风；尖锐高傲，像冰冷的钢铁，前者名为翡图萨，后者名为清道夫。这位二心一体的人形，一半来自于对人类文明最美好的守护，另一边是来自于铁血工造的战争残骸。
+    她们于战火中相遇，互相拯救，并决定携手在这个动荡的年代开辟属于自己的道路。
+  sources:
+  - elmo:feat/glossary.json#person-翡图萨
+- term_id: elmo_fg:person-波波沙
+  canonical_cn: 波波沙
+  category: person
+  aliases:
+  - Papasha
+  - ペーペーシャ
+  - 파파샤
+  summary_cn: 不懂得拒绝的热心人形，自学成了万能帮手，以更好对待每个请求。为了守护好大家，她愿意奉献一切。遇到困难就尽情依靠她吧，无论是什么，波波沙都一定会做到的！
+  sources:
+  - elmo:feat/glossary.json#person-波波沙
+- term_id: elmo_fg:person-幼熙
+  canonical_cn: 幼熙
+  category: person
+  aliases:
+  - Yoohee
+  - 幼煕
+  - 유희
+  summary_cn: 热情且有责任心，专注地投身于舞蹈的人形。追随着指挥官的称赞而成为舞者，又为了担起“前辈”的责任而组建火花舞团，向更多的流浪人形提供安身之所。在精进舞艺的路上从未懈怠，好学自律是她前进的基石，认准目标不服输是她成功的诀窍。不用怀疑，相信她就好。因为答应的事她必定说到做到。“跟上节奏，让我们引爆全场！”
+  sources:
+  - elmo:feat/glossary.json#person-幼熙
+- term_id: elmo_fg:person-夏安
+  canonical_cn: 夏安
+  category: person
+  aliases:
+  - Cheyanne
+  - シャイアン
+  - 샤이엔
+  summary_cn: 深藏不露，谨言慎行的战术人形，性格内敛，不擅表达，容易害羞。尽管未必与当下的职能相关，她依旧秉持着不懈的热情探索未知领域，涉猎种种技艺。这份热情被内向的她深埋于波澜不惊的表象之下，如蒙尘明珠，只有独具慧眼的指挥官发现她独特的光彩。
+    “……只是略懂而已，不用夸我啦……我只是一名平平无奇的战术人形。”
+  sources:
+  - elmo:feat/glossary.json#person-夏安
+- term_id: elmo_fg:person-莱妮
+  canonical_cn: 莱妮
+  category: person
+  aliases:
+  - Lainie
+  - レイニー
+  - 레이니
+  summary_cn: 从心智记录中重新“诞生”出的人形，是活泼开朗的小太阳，也是坚强果断的战士。虽然外貌与性格看似和从前别无二致，但莱妮清楚，模拟出的过去并不是她的全部，眼前的未来还有着无限可能。心智中的大量空白，正等待她用新的体验填满；而已经写入数据的那部分，她好好记录着她和莱娅、和你、和大家的羁绊。
+    “指挥官，今天也来一起晒太阳吧~”
+  sources:
+  - elmo:feat/glossary.json#person-莱妮
+- term_id: elmo_fg:person-克莱妲
+  canonical_cn: 克莱妲
+  category: person
+  aliases:
+  - Koleda
+  - コレダ
+  - 콜레다
+  summary_cn: 忤逆小队昔日的头狼，在经历最糟糕的一天后，负起责任带领战友们站好了最后一班岗，最终将首领的责任与头衔交付给了值得信赖的同伴，自身则选择了另一种方式继续战斗，时至今日，她依然是那个你熟悉的AK-12，但请千万小心——她如今更加危险了。
+    “一匹优秀的雪狼，会利用白雪为自己隐藏，而我更棒——即便一身雪白，我也可以遁入黑暗。”
+  sources:
+  - elmo:feat/glossary.json#person-克莱妲
+- term_id: elmo_fg:person-寇尔芙·镜刻
+  canonical_cn: 寇尔芙·镜刻
+  category: person
+  aliases:
+  - 'Colphne: Doppelgänger'
+  - コルフェン・ドッペルゲンガー
+  - 콜펜·도플갱어
+  summary_cn: 从铁血那里获得“镜影人”的素体后，寇尔芙拥有了强大的力量。虽然在战场上变得更有攻击性，但这并不意味着她被仇恨所浸染。在同伴与伤者眼中，寇尔芙依然是善解人意的医疗人形。
+    “对指挥官的敌人，我是不会手下留情的哦。”
+  sources:
+  - elmo:feat/glossary.json#person-寇尔芙·镜刻
+- term_id: elmo_fg:person-纳美西丝·衍光
+  canonical_cn: 纳美西丝·衍光
+  category: person
+  aliases:
+  - 'Nemesis: Gnosis'
+  - ネメシス・グノーシス
+  - 네메시스·연광
+  summary_cn: 回归了最初素体的纳美西丝，不仅觉醒了关乎未来的全新力量，也恢复了正常沟通的机能——曾经晦涩难解的言语，如今终于不再是障碍。 “……辉光静谧，和风呼唤……指挥官，您想要聆听今天的占卜么？“
+  sources:
+  - elmo:feat/glossary.json#person-纳美西丝·衍光
+- term_id: elmo_fg:person-绯
+  canonical_cn: 绯
+  category: person
+  aliases:
+  - Faye
+  - 緋
+  - 페이
+  summary_cn: 外表与性格反差很大的人形。体型小但气势足，一边举枪，一边扛斧头的架势让人退避三舍。但如果你愿意深入了解她，就会发现，在绯不耐烦的表情和暴躁的言语背后，隐藏着一颗纤细敏感的心。她也期待着，回应你的温柔。
+  sources:
+  - elmo:feat/glossary.json#person-绯
+- term_id: fc:fc:codex:entry:2:u002
+  canonical_cn: 国际救援组织
+  category: fc_codex
+  aliases:
+  - International Relief Organization
+  summary_cn: 为帮助污染区和重污染区的难民前往净化区，出于人道主义目的，由一群具备军事技能和训练的志愿者自发建立的全球规模的非盈利性组织。
+  sources:
+  - fc:codex:main
+- term_id: fc:fc:codex:entry:3:u003
+  canonical_cn: 心智
+  category: fc_codex
+  aliases:
+  - Digi-Mind
+  summary_cn: 又称“心智云图”，指一项实现自律人形心智数据备份的技术。
+  sources:
+  - fc:codex:main
+- term_id: fc:fc:codex:entry:5:u005
+  canonical_cn: 时序小队
+  category: fc_codex
+  aliases:
+  - Chrono Squad
+  summary_cn: 女神露尼西亚为了维护世界线秩序，调用各个世界线上可用的人形心智，在希岸空间中成立一支拥有绝对战斗力的可靠小队，这个小队统称为时序小队。
+  sources:
+  - fc:codex:main
+- term_id: fc:fc:codex:entry:6:u006
+  canonical_cn: 希岸空间
+  category: fc_codex
+  aliases:
+  - Nirvana
+  summary_cn: 指“三女神计划”中观测对象“洁芙缇”（G-179）所拥有的与“遗迹”连接后的高维意识空间，形成原因不明。
+  sources:
+  - fc:codex:main
+- term_id: fc:fc:codex:entry:8:u008
+  canonical_cn: 人形
+  category: fc_codex
+  aliases:
+  - T-Dolls
+  summary_cn: 指外表与人类极为相似、同时AI极高的机器人，可以从事日常服务或简单的作战辅助，又称“自律人形”。
+  sources:
+  - fc:codex:main
+- term_id: fc:fc:codex:entry:10:u010
+  canonical_cn: 坍塌粒子
+  category: fc_codex
+  aliases:
+  - Collapse Particle
+  summary_cn: 指一种粒子波（即辐射），组成成分不明，可观测到的仅有底夸克和光子。坍塌粒子大多时候以浓缩的近液态保存，原本无色，为了方便辨识，多被人工染为荧光绿色。
+  sources:
+  - fc:codex:main
+- term_id: fc:fc:codex:entry:11:u011
+  canonical_cn: 世界线
+  category: fc_codex
+  aliases:
+  - World Line
+  summary_cn: 在希岸空间内，可以观测到的多维世界发展走向。
+  sources:
+  - fc:codex:main
+- term_id: rc:rc:codex:enemies:500000:u001
+  canonical_cn: 侦察兵
+  category: rc_codex
+  aliases:
+  - Scout
+  summary_cn: 罗联人类士兵，主要负责侦查敌军动态以及巡逻工作，是罗联基础作战单位之一。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:501000:u001
+  canonical_cn: 烧毁的纸张
+  category: rc_codex
+  aliases:
+  - Burned Paper
+  summary_cn: 幸免于难的残存纸片，上面印着一些意义不明的代码，翻遍了整个别墅都没找到可以使用的地方。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:29:u001
+  canonical_cn: 意识共鸣
+  category: rc_codex
+  aliases:
+  - '[GAVIRUL Project] Consciousness Resonance'
+  summary_cn: 指“三女神计划”实验中，三名观测对象“洁芙缇”（G-179）、“诺耶露”(G-214)和“露尼西娅”（G-264）能够对与自己同样基因的测试体进行感应。
+    意识共鸣现象首次被发现是由于三名观测对象可以模糊感知到同源测试体的位置，误差值与距离成正比，经过多次试验，大致误差均在1km以内。 观测对象为何出现意识共鸣状态尚无定
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:200401:u001
+  canonical_cn: 月刊档案 - 最新区域定义 — 区域定义副本
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:1:u001
+  canonical_cn: 胜利目标是战役中必须完成的主要目标，达成后即宣告战役胜利。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:units:4:u001
+  canonical_cn: 洁芙缇 - 毛皮大衣
+  category: rc_codex
+  aliases:
+  - Jefuty - Fur Coat
+  summary_cn: 看起来并不算保暖的毛皮大衣，是为了方便混迹于难民之中躲避追击，随便找来的破旧衣服。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500010:u002
+  canonical_cn: 精英侦察兵
+  category: rc_codex
+  aliases:
+  - Elite Scout
+  summary_cn: 罗联侦察兵中的精锐，相比于普通侦察兵，他们的视野更广，侦查范围更大。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:501001:u002
+  canonical_cn: 厚实的大衣
+  category: rc_codex
+  aliases:
+  - Heavy Coat
+  summary_cn: 原主人留在屋里的大衣，穿在身上感觉格外的温暖，也许“面包房”会需要它。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:400101:u002
+  canonical_cn: 月刊档案 - 最新区域定义 — 区域定义副本-配图
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:2:u002
+  canonical_cn: 若一场战役中存在多个阶段，则非最终目标都会以阶段目标显示。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:units:5:u002
+  canonical_cn: 洁芙缇 - 旧日大衣
+  category: rc_codex
+  aliases:
+  - Jefuty - Old Style Coat
+  summary_cn: 款式老旧的大衣，看起来至少有十年的历史了。记忆之中，这是属于第一次“面包房”行动的物品。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500001:u003
+  canonical_cn: 狙击兵
+  category: rc_codex
+  aliases:
+  - Sniper
+  summary_cn: 罗联人类士兵，以隐蔽伏击为主要攻击手段，主要负责对远距离目标进行暗杀与偷袭，是罗联基础作战单位之一。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:501002:u003
+  canonical_cn: 雪绒草
+  category: rc_codex
+  aliases:
+  - Edelweiss
+  summary_cn: 大雪中依然神奇绽放的美丽花朵，当地的人们相信它能带来和平与希望。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:403201:u003
+  canonical_cn: 人形权益相关稿件 — 人形权益相关稿件
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:3:u003
+  canonical_cn: 完成额外目标可以提高战役的评价。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:units:6:u003
+  canonical_cn: 洁芙缇 - 制式大衣
+  category: rc_codex
+  aliases:
+  - Jefuty - Standard Coat
+  summary_cn: 一件既保暖又美观的大衣，是南极曾经非常流行的制服款式。大衣干净整洁，还带着淡淡的洗衣液的清香。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:voices:betty:u003
+  canonical_cn: '语音条目 (1 项): betty 006 s'
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500011:u004
+  canonical_cn: 精英狙击兵
+  category: rc_codex
+  aliases:
+  - Elite Sniper
+  summary_cn: 罗联狙击兵中的精锐，相比于普通狙击兵，拥有更远的射程与更高的伤害，且善于隐藏。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:501003:u004
+  canonical_cn: 整箱战利品
+  category: rc_codex
+  aliases:
+  - Boxful of Trophies
+  summary_cn: 沉重的箱子内装满了旧式护木、积木玩具和玻璃瓶子，甚至在角落里还找到了几颗松果……但这些又有什么用呢？
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:60:u004
+  canonical_cn: 虚识图景
+  category: rc_codex
+  aliases:
+  - '[GAVIRUL Project] Virtual Cognition Image'
+  summary_cn: 拥有触碰遗迹能力的生物所形成的意识空间，由本人的潜意识主导并有强具象化的特征，可以将本人的意志、思想、记忆等自主意识通过实际的画面呈现出来。
+    在没有意识阻隔器的情况下，会被同基因个体通过意识共鸣的方式入侵。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:100201:u004
+  canonical_cn: 南极战争事态简述 — 南极战争事态简述
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:4:u004
+  canonical_cn: 战役评价越高，胜利后获得的奖励越多。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:units:1:u004
+  canonical_cn: 蒙德 - 行动便服
+  category: rc_codex
+  aliases:
+  - Mendo - Operation Garb
+  summary_cn: 一件外表看起来平平无奇的制服，仿照当下难民救援队服装样式设计而成。实际上此衣服是南联军队为狐狸小队特制的，完全满足他们外勤行动需求。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500002:u005
+  canonical_cn: 突击兵
+  category: rc_codex
+  aliases:
+  - Commando
+  summary_cn: 罗联人类士兵，是拥有高火力、高生命的强劲兵种，主要负责前线的作战任务，是罗联基础作战单位之一。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:501004:u005
+  canonical_cn: 战术手套
+  category: rc_codex
+  aliases:
+  - Tactical Gloves
+  summary_cn: 铁血的士兵必须拥有一套完备的武装，即便有时候它们并不能保障生命的安全。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:402901:u005
+  canonical_cn: 救援组织成立始末 — 救援组织成立始末
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:5:u005
+  canonical_cn: 额外目标的完成情况可以在屏幕的左上角实时查看。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:units:2:u005
+  canonical_cn: 蒙德 - 老式作战服
+  category: rc_codex
+  aliases:
+  - Mendo - Old Style Combat Uniform
+  summary_cn: 相当老的款式，就连蒙德自己都记不得还穿过这样一件衣服。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500012:u006
+  canonical_cn: 精英突击兵
+  category: rc_codex
+  aliases:
+  - Elite Commando
+  summary_cn: 罗联突击兵中的精锐，相比于普通突击兵，拥有更高的火力伤害。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:501006:u006
+  canonical_cn: 破裂的盾牌
+  category: rc_codex
+  aliases:
+  - Broken Shield
+  summary_cn: 饱经风霜的盾牌，虽然已经破裂但依旧能够感受到精致的做工，靠近它眼前似乎就浮现出了勇者在竞技场中英勇搏杀的身影。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:40:u006
+  canonical_cn: 感染者/生骸
+  category: rc_codex
+  aliases:
+  - '[ELID] Infected Individual/ELID Creature'
+  summary_cn: ELID Infected，即特殊的ELID感染者，也被称为“生骸”。 指那些感染ELID后没有死亡，发生了基因链重组的感染者。他们的身体组织变化，丧失理智，且攻击性极强。
+    因为个体不同，基因链重组的方式也不同，这也导致了ELID Infected之间的个体差异。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:400201:u006
+  canonical_cn: 90年代末人形技术应用 — 90年代末人形技术应用
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:6:u006
+  canonical_cn: 失败条件触发后即宣告战役失败，此时可读取存档或者重新挑战本战役。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:units:3:u006
+  canonical_cn: 蒙德 - 塔萨作战服
+  category: rc_codex
+  aliases:
+  - Mendo - TASA Combat Uniform
+  summary_cn: 上一代的塔萨冬季作战服。蒙德曾经受训于塔萨小队，因此拥有一套属于他自己的塔萨作战服。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500005:u007
+  canonical_cn: 医疗兵
+  category: rc_codex
+  aliases:
+  - Medic
+  summary_cn: 罗联人类士兵，主要负责救治伤员等医疗工作，是罗联军队里非常重要的支援兵种。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:501008:u007
+  canonical_cn: 闪亮的硬币
+  category: rc_codex
+  aliases:
+  - Shiny Coin
+  summary_cn: 从雪人身上取下的“纽扣”，仔细一看竟是多年前在时尚领域广泛流通的货币，如今虽已不具备使用价值但据说可以给携带者带来好运。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:200701:u007
+  canonical_cn: 代号“面包房行动”简报 — 代号“面包房行动”简报
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:7:u007
+  canonical_cn: 选中或将光标停留在单位上时，界面左下角会显示单位的基础信息。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:units:10:u007
+  canonical_cn: 卡尔 - 作战便服
+  category: rc_codex
+  aliases:
+  - Carl - Combat Uniform
+  summary_cn: 一件看起来非常普通的冬季大衣。为了能够更好融入高加索当地，穿着毫无特色也是特工行动的准则之一。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500015:u008
+  canonical_cn: 精英医疗兵
+  category: rc_codex
+  aliases:
+  - Elite Medic
+  summary_cn: 罗联医疗兵中的精锐，相比于团队中的一般成员拥有更加精湛的医术，有她们提供援护，战场上的士兵们都会感到格外安心。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:502003:u008
+  canonical_cn: 精致的假发
+  category: rc_codex
+  aliases:
+  - Exquisite wigs
+  summary_cn: 最新款的时尚假发，看上去保养得很好，或许洁芙缇戴上它就不会因为白发而过于引人注目。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:14:u008
+  canonical_cn: 内高加索地区
+  category: rc_codex
+  aliases:
+  - '[Location] Inner Caucasus Region'
+  summary_cn: 位于北高加索山脉，位于厄尔布鲁士峰及山前地带的较西和较北部，主要语言为俄语、阿巴扎语、诺盖语，目前处于罗联的军事控制下。 辐射浓度为中等，因此仍滞留当地的居民多有不同程度的辐射感染。
+    目前残存人口不足2万人，正在罗联和国际救援组织的帮助下逐渐撤离，前往绿区或专业医院治疗。 内高加索地区内曾拥有丰富的矿石资源，山区内有多
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:400701:u008
+  canonical_cn: 电话记录7：03 — 电话记录7：03
+  category: rc_codex
+  aliases:
+  - Phone Log 7:03 — Phone Log 7:03
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:units:11:u008
+  canonical_cn: 卡尔 - 防风大衣
+  category: rc_codex
+  aliases:
+  - Carl - Windproof Coat
+  summary_cn: 样式古旧，毫无特色，看起来非常有年代感的防风大衣，似乎在十年前的南联短暂流行过一阵。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500006:u009
+  canonical_cn: 机枪兵
+  category: rc_codex
+  aliases:
+  - Machine Gunner
+  summary_cn: 罗联重型武装战斗单位，常年的训练让他们拥有发达的肌肉，在战场不仅十分抗打，而且还能熟练使用沉重的多管机枪进行作战。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:502004:u009
+  canonical_cn: 珍藏的游戏卡带
+  category: rc_codex
+  aliases:
+  - Collectible Game Tapes
+  summary_cn: 套着水晶壳的古老游戏卡带，对于真正的收藏家而言，或许还缺少了外包装和说明书。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:15:u009
+  canonical_cn: 矿水城
+  category: rc_codex
+  aliases:
+  - '[Location] Mineral Water City'
+  summary_cn: 北高加索中部城市，位于高加索山北麓、库马河和连接顿河畔罗斯托夫与巴库铁路的交界处，属于斯塔夫罗波尔边疆区。 曾经是高加索地区著名的矿泉疗养区和生态度假区，有北高加索铁路干线经过，铁路直接通连矿泉疗养区。常住人口一度达到8万人以上，建有大型客运机场。
+    后因为北高加索地区出现大片污染区而逐渐落败，人口急剧下降，目前已成为荒
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:400001:u009
+  canonical_cn: 代号“面包房行动”作战报告 — 代号“面包房行动”作战报告
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:9:u009
+  canonical_cn: 可在角色详情中查看角色的详细属性、特质、状态等信息。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:units:12:u009
+  canonical_cn: 卡尔 - 罗联指挥官大衣
+  category: rc_codex
+  aliases:
+  - Carl - URNC Commander Coat
+  summary_cn: 罗联当地指挥官级别才可以穿的专属大衣。长衣及靴，毛领点缀，既保暖又美观，是每个普通罗联士兵都梦想拥有的制服。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500016:u010
+  canonical_cn: 精英机枪兵
+  category: rc_codex
+  aliases:
+  - Elite Machine Gunner
+  summary_cn: 罗联机枪兵中的精锐，经历了更加严苛的训练，攻坚能力进一步增强，在他们强劲体魄的控制下，重型机枪的后坐力变得无足轻重，命中大幅增加。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:502005:u010
+  canonical_cn: 畅销小说
+  category: rc_codex
+  aliases:
+  - Best-selling Novels
+  summary_cn: 多年前在部分地区广受欢迎的奇幻小说，但第六卷发售后却停止了更新，忠实的读者至今仍期盼着壮丽史诗最后的句点。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:16:u010
+  canonical_cn: 污染隔离区
+  category: rc_codex
+  aliases:
+  - '[Location] Contamination Zone'
+  summary_cn: 指在《欧洲坍塌辐射污染恢复及振兴联合开拓协议》中，需要被净化收复，但净化工程尚未完成的地区。 罗联将污染区分为“白区”、“绿区”、“黄区”、“红区”和“黑区”五种类型，其辐射污染等级递增。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:201001:u010
+  canonical_cn: “帕拉蒂斯”调查档案 — 宗教起源调查
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:10:u010
+  canonical_cn: 可在角色的头顶位置查看角色当前的状态。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:units:7:u010
+  canonical_cn: 阿特娜 - 保暖棉衣
+  category: rc_codex
+  aliases:
+  - Atena - Warm Cotton Overcoat
+  summary_cn: 高加索山脉区域气候寒冷，这样一件包裹性非常好的棉衣是有助于阿特娜执行野外任务的。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:502006:u011
+  canonical_cn: 士兵胸章
+  category: rc_codex
+  aliases:
+  - Army Lapel Pins
+  summary_cn: 胸章代表着士兵的骄傲，而一旁的机甲残骸则诉说着未能传递的告别，愿战场上逝去的灵魂永远安息。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:400601:u011
+  canonical_cn: “帕拉蒂斯”调查档案 — 局势环境对宗教的影响
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:11:u011
+  canonical_cn: 敌方单位具有不同的行动模式。在不同的行动模式下，敌方单位的行动逻辑不同。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:units:8:u011
+  canonical_cn: 阿特娜 - 冬日棉衣
+  category: rc_codex
+  aliases:
+  - Atena - Winter Coat
+  summary_cn: 虽然样式老旧，但与高加索山脉区域衰败的环境非常契合。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500013:u012
+  canonical_cn: 精英指挥官
+  category: rc_codex
+  aliases:
+  - Elite Commander
+  summary_cn: 罗联高级军官，是战场上的主宰者，以他们敏锐的战场直觉，会及时对小队下达更精确的命令，协助作战小队更好地歼灭敌人。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:502007:u012
+  canonical_cn: 老式盖革计数器
+  category: rc_codex
+  aliases:
+  - Old Geiger Counter
+  summary_cn: 老式的盖革计数器，曾被广泛用于黄区的辐射监测，性能非常可靠，但是由于太过笨重，目前已经被腕带式的新款全面取代了。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:24:u012
+  canonical_cn: 对人权限
+  category: rc_codex
+  aliases:
+  - '[Concept] Human Targeting Protocols'
+  summary_cn: 指战术人形对人类的攻击权限。 为防止战术人形对人类造成的意外伤害，在所有人形底层逻辑中，需遵守“不得对人类进行攻击”的基本规则，关闭其对人攻击权限。
+    此权限在作战中可以由对其有指挥权限的人类开启，以保证人形在战斗中对人类的杀伤力。但开启此项权限往往需要经过审核批报，并受到监管。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:402801:u012
+  canonical_cn: “帕拉蒂斯”调查档案 — 宗教消亡猜测
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:12:u012
+  canonical_cn: 在某些条件下，敌方单位的行动模式会发生变化。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:units:9:u012
+  canonical_cn: 阿特娜 - 塔萨作战服
+  category: rc_codex
+  aliases:
+  - Atena - TASA Combat Uniform
+  summary_cn: 塔萨小队女性冬季作战服，兼顾了实用性与美感，是南联军用战服中的优秀代表。因为这一身飒爽军服，也让塔萨成为了“最想加入的小队”投票的第一名。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500004:u013
+  canonical_cn: 特种兵-鬼骷
+  category: rc_codex
+  aliases:
+  - Special Forces – Skull
+  summary_cn: 罗联精锐士兵，隶属于狼人突击队，主要负责执行特殊军事任务。他们拥有高超的综合作战能力，是罗联特种部队中的重要战力。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:502008:u013
+  canonical_cn: 黄色袖章
+  category: rc_codex
+  aliases:
+  - Yellow Armband
+  summary_cn: 在雷达附近的隐蔽角落发现的袖章，上面的标志还清晰可见，似乎在米德资料库中看见过它。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:300901:u013
+  canonical_cn: “帕拉蒂斯”调查档案 — 帕拉蒂斯调查材料
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:13:u013
+  canonical_cn: 待机：原地待命，当敌方单位进入自身移动射程内时，会转变为进攻模式。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:units:17:u013
+  canonical_cn: 杰文 - 塔萨作战服
+  category: rc_codex
+  aliases:
+  - Jevon - TASA Combat Uniform
+  summary_cn: 塔萨小队男性冬季作战服，杰文作为队长，还拥有自己专属的披风，整体看上去非常帅气。杰文非常喜欢这套衣服，哪怕睡觉也要穿着它。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500014:u014
+  canonical_cn: 精英特种兵-噩魇
+  category: rc_codex
+  aliases:
+  - Elite Special Forces – Nightmare
+  summary_cn: 狼人突击队中最精锐的战士，代表着罗联军队的顶尖战力，具备一切普通特种兵的特长与优势，并配有更先进的装备。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:502010:u014
+  canonical_cn: 红色标签
+  category: rc_codex
+  aliases:
+  - Red Label
+  summary_cn: 破旧不堪的红色标签，上面的条形码扫了好多遍也没法正确识别。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:26:u014
+  canonical_cn: 硅化
+  category: rc_codex
+  aliases:
+  - '[Concept] Silicification'
+  summary_cn: 指生物或植物感染了ELID之后，变异细胞代谢时从自然环境中汲取硅元素并在体内堆积所导致的现象。 研究证明，感染ELID后，生物体内的蛋白质会被吞噬，蛋白质分子键断裂，同时骨骼结构改变，钙质富集加剧，骨骼硬度高速增加。
+    硅化过程总体来说，就是由碳基生物逐渐向硅基生物转变的过程。虽然大部分生物会在分子键断裂后早早死去，但也
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:402401:u014
+  canonical_cn: “帕拉蒂斯”调查档案 — “虹光”实验部队任务概述
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:14:u014
+  canonical_cn: 进攻：主动向敌方单位移动并发动攻击。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:units:18:u014
+  canonical_cn: 杰文 - 作战大衣
+  category: rc_codex
+  aliases:
+  - Jevon - Combat Coat
+  summary_cn: 南联野外作战用防风大衣，整体灰白色调非常适合雪地隐蔽，大衣的设计有种莫名的古早风格。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500007:u015
+  canonical_cn: 特种兵-疾风
+  category: rc_codex
+  aliases:
+  - Special Forces – Cyclone
+  summary_cn: 罗联精锐士兵，隶属于罗联狼人突击队，主要负责执行特殊军事任务。他们身手敏捷、行动灵活，善用双枪，是适合突袭战的作战单位。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:502012:u015
+  canonical_cn: 生锈的剑柄
+  category: rc_codex
+  aliases:
+  - Rusty Sword Hilt
+  summary_cn: 锈迹斑斑的剑柄，剑刃已经不知所踪，造型非常独特，看上去曾经是皇室后裔的配剑。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:30:u015
+  canonical_cn: 拟态
+  category: rc_codex
+  aliases:
+  - '[Concept] Mimicry'
+  summary_cn: 指伯劳细胞可以完全模拟环境中其他生物或者物体，从而受益的生物学特性。 拟态特性被认为是伯劳细胞具有极大威胁的证据之一。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:401201:u015
+  canonical_cn: “帕拉蒂斯”调查档案 — 莱柯瑞斯口供副本
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:15:u015
+  canonical_cn: 巡逻：按照固定路线进行移动巡视，发现敌方单位时，会转变为进攻模式。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:units:21:u015
+  canonical_cn: 杰文 - 紧身作战衣
+  category: rc_codex
+  aliases:
+  - Jevon - Combat Bodysuit
+  summary_cn: 面临危机时，杰文会摘下披风，只穿着内层的塔萨专属紧身作战衣进行战斗。采用柔软又有韧性的特殊纤维物质制作的战衣，能够更好地贴合身材，灵活作战。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500017:u016
+  canonical_cn: 精英特种兵-迅雷
+  category: rc_codex
+  aliases:
+  - Elite Special Forces – Thunder
+  summary_cn: 狼人突击队中最精锐的战士，代表着罗联军队的顶尖战力，强化后的装备使其在战场上神出鬼没，难以捉摸。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:502014:u016
+  canonical_cn: 场景摆件
+  category: rc_codex
+  aliases:
+  - Decoration
+  summary_cn: 后勤部制作的精美摆件，还原了士兵在战场上的飒爽英姿。补给箱内装着的似乎是秘密研发中的最新弹药，据说使用后AT-77U也能拥有堪比重机枪的火力。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:7:u016
+  canonical_cn: 罗克萨特联盟
+  category: rc_codex
+  aliases:
+  - '[URNC] Union of Rossartrist Nations Coalition'
+  summary_cn: 全称为罗克萨特主义合众国联盟（The Union of Rossartrist Nations Coalition），简称罗联（URNC）。
+    罗克萨特主义主要阐述了扁平式社会资料分配方式，并提出了狭义阶级管理说，以及高度自动化系统主导社会的论调。 第三次世界大战后，因民生和重建问题，罗克萨特主义被提出，并成为了国际的公
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:301101:u016
+  canonical_cn: “帕拉蒂斯”调查档案 — 露尼西亚·冯·奥贝斯坦
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:16:u016
+  canonical_cn: 选中敌方单位或查看敌方单位视野时，可以查看其巡逻点和巡逻路线。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:units:13:u016
+  canonical_cn: 黎格 - 黎格意志
+  category: rc_codex
+  aliases:
+  - Lige - Lige's Consciousness
+  summary_cn: 意识苏醒后的黎格为了与伯劳素体做区分，主动变为短发。在黎格的心中，她与伯劳是完全不同的存在。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500032:u017
+  canonical_cn: 斯玛格尔
+  category: rc_codex
+  aliases:
+  - Simargl
+  summary_cn: 名称出自斯拉夫神话，即“种子之神”，是罗联专为特种部队制造协助作战的机械单位，拥有极高的行动速度，配有轻型机枪和激光合束器。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:503000:u017
+  canonical_cn: 骷髅鸭舌帽
+  category: rc_codex
+  aliases:
+  - Skull Cap
+  summary_cn: 白色的硬质鸭舌帽，上面印着一个酷酷的荧光绿骸骨，据说这个图案是一位神秘白帽黑客的标志，但它的主人已经从网络上销声匿迹许久，只留下了一些传说。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:10:u017
+  canonical_cn: 中央防卫局
+  category: rc_codex
+  aliases:
+  - '[URNC] Central Defense Bureau'
+  summary_cn: 全称为罗克萨特联盟中央安全防卫局（Union of Rossartrism Department of Defense），简称中央防卫局（URDS）。
+    罗联最高军事行政机构、军事行动总指挥部，负责统合联盟内所有军事力量，上级部门为罗联中央政府，下属机构分为军事部门和情报机构。军事部门分管海、陆、空三军，并另设特殊部队及
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:100801:u017
+  canonical_cn: 内高加索战区单位部署指令 — 内高加索战区单位编制a、b区域
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:17:u017
+  canonical_cn: 巡逻的敌方单位会沿着巡逻路径前往下一个巡逻点。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:units:15:u017
+  canonical_cn: 黎格 - 伯劳拟态
+  category: rc_codex
+  aliases:
+  - Lige - Shrike Mimic
+  summary_cn: 伯劳作为一种未知生物细胞，它可以拟态出任何事物，包括身上的衣服。它的型与貌皆是虚构，美少女的外表下，藏着令人难以接受的真实模样。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500132:u018
+  canonical_cn: 珀列维特
+  category: rc_codex
+  aliases:
+  - Porevit
+  summary_cn: 名称出自斯拉夫神话，即“山林之神”，是“斯玛格尔”的升级型号，在前代基础上进行了近战强化改造，使机体上的激光合束器具有高强度高速度的切割能力。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:503009:u018
+  canonical_cn: 机器人模型
+  category: rc_codex
+  aliases:
+  - Robot Model
+  summary_cn: 只有在游乐场特别联动中才能获得的特殊款式模型，除了别致的涂装外，还在原版的基础上进一步增强了可动性，但可惜的是，大部分限定藏品只会在静止中度过一生。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:18:u018
+  canonical_cn: 狼人突击队
+  category: rc_codex
+  aliases:
+  - '[URNC] Werewolf Commando Team'
+  summary_cn: 隶属于罗联特种部队，是罗联陆军中最精锐的力量。 2088年，由于应对干细胞57号（又称“伯劳”）意外暴露造成的严重事故时表现出色而受到罗联重视的特别反应部队。
+    拥有着近乎严酷的选拔方式和罗联陆军中最一流的装备，所有队员均配置“热光学迷彩”，该装备可以根据周围环境进行主动式伪装，达到近乎隐形的效果。也因此，“狼人”突击队
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:402101:u018
+  canonical_cn: 内高加索战区单位部署指令 — 内高加索战区单位编制c区域
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:18:u018
+  canonical_cn: 搜寻：前往最后发现敌方单位或异常情况的区域搜索目标，持续5个回合。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:units:16:u018
+  canonical_cn: 黎格 - 旧日实验服
+  category: rc_codex
+  aliases:
+  - Lige - Old Lab Coat
+  summary_cn: “三女神”计划试验体初代实验服，样式颇为老旧，却也兼顾了罗联的特色。曾经这版衣服的设计被采用过，因此成衣完好的保留了下来。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500033:u019
+  canonical_cn: 马洛维特
+  category: rc_codex
+  aliases:
+  - Marzanna
+  summary_cn: 名称出自斯拉夫神话，即“噩梦之神”，专为罗联军队设计的双翼无人机，在战场上通过低空飞行侦察周围的环境，自带的高性能雷达能够快速发现视野范围内的一切敌情。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:503010:u019
+  canonical_cn: 坍塌结晶
+  category: rc_codex
+  aliases:
+  - Collapse Crystal
+  summary_cn: 还未进行加工的坍塌结晶，曾经有一段时间被制造成高价值的货币流通于污染区。“坍塌晶条要在对应的暗商那里使用，拿错了可不行！”
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:39:u019
+  canonical_cn: 净化塔
+  category: rc_codex
+  aliases:
+  - '[URNC] Purification Tower'
+  summary_cn: 指用来净化辐射污染区域的逆坍塌设备，主要用于黄区的净化工作。 罗联通常将其与长城列车组合使用——将长城列车首尾相连，包围划定好的区域，再通过建立大量净化塔对其进行净化。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:402201:u019
+  canonical_cn: NSC-68 — NSC-68
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:19:u019
+  canonical_cn: 搜寻：如果在5个回合内到达搜寻点但未发现目标，会转变为警戒模式。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500133:u020
+  canonical_cn: 菲林斯
+  category: rc_codex
+  aliases:
+  - Filins
+  summary_cn: 出自斯拉夫神话，即“死神”，是“马洛维特”的升级型号，除了拥有“马洛维特”出色的侦察能力外，最大的改进点便是提升了专用导弹的性能。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:503011:u020
+  canonical_cn: 损毁的屏蔽器
+  category: rc_codex
+  aliases:
+  - Damaged Jammer
+  summary_cn: 掉落在隔离区大门旁的仪器，似乎因承受过巨大的压力而导致碎裂。根据阿特娜的分析，佩戴该装置可以屏蔽一些独特的信号。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:43:u020
+  canonical_cn: 瓦尔沙事件
+  category: rc_codex
+  aliases:
+  - '[URNC] Warszawa Incident'
+  summary_cn: 指2088年1月6日，某实验室转移运输医学科研试验设备与疫苗时，遭遇南联特种作战单位伏击，并被投放不明危险武器，造成瓦尔沙地区居民被污染，最终大面积死亡的重大事件。
+    本地驻防部队在3小时内进入污染区，但污染区内已有近万人被感染。驻防部队在上报情况后，尝试尽力转移安全区群众无果，但最终无人幸存。 为杜绝污染区扩大的可能性
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:401801:u020
+  canonical_cn: 瓦尔沙事件档案 — 瓦尔沙事件调查记录
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:20:u020
+  canonical_cn: 警戒：已完成搜寻，原地警戒。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500035:u021
+  canonical_cn: 狄瓦娜
+  category: rc_codex
+  aliases:
+  - Devana
+  summary_cn: 出自斯拉夫神话，既“狩猎女神”，是应用于战场上的一种能攻善守的特殊装置。此装置能够在“防御”与“进攻”两种模式间切换，从而适应不同的作战环境。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:503016:u021
+  canonical_cn: 超级芯片
+  category: rc_codex
+  aliases:
+  - Superchip
+  summary_cn: 看尺寸应该是专门为军用机械单位设计的超级芯片，根据制造工艺判断拥有极其强大的运算性能。在全力运行的情况下甚至可以彻底改变机械单位的运作方式。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:301701:u021
+  canonical_cn: 瓦尔沙事件档案 — 瓦尔沙事件报告原稿
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:21:u021
+  canonical_cn: 选中搜寻的敌方单位或查看其视野时，战场中将会显示该单位的搜寻区域。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500030:u022
+  canonical_cn: AA-03
+  category: rc_codex
+  aliases: []
+  summary_cn: AA（Assault Artillery）系列第三代机械战斗单位，身形比普通人略高大，能够在各种狭小或恶劣的环境中执行任务，具有很高的单兵输出能力与不俗的防御性能，是罗联特有的轻型机动单位。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:503012:u022
+  canonical_cn: 酸橙甜酒
+  category: rc_codex
+  aliases:
+  - Lime Liqueur
+  summary_cn: 深受基地士兵喜爱的亚洲进口饮料，用特殊的配方还原了甜酒的口味，但实际并不包含酒精成分。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:53:u022
+  canonical_cn: 分裂素体
+  category: rc_codex
+  aliases:
+  - '[URNC] Mitotic Specimen'
+  summary_cn: 与映溯母体为相对概念。 特指实验体G-214“诺耶露”与“伯劳细胞”结合后，用“伯劳细胞”的分裂再生能力得到的“诺耶露”傀儡。 分裂素体与母体之间有着尚未明确的密切关系，通常而言，分裂素体不具有自我意识，其行为完全由母体控制，或只有捕食本能。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:401802:u022
+  canonical_cn: 瓦尔沙事件档案 — 瓦尔沙事件照片记录
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:22:u022
+  canonical_cn: 坚守：不会移动，当敌方单位进入自身射程内时，会转变为坚守攻击模式。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500130:u023
+  canonical_cn: AA-03-B4M
+  category: rc_codex
+  aliases:
+  - AA-03B4M
+  summary_cn: AA-03全面强化后的升级型号，原本是设计用来对抗大型生骸的强力兵器。此单位除了拥有更先进的战斗系统外，还更换了性能更加稳定的机枪，进一步提升了其单兵作战能力。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:503015:u023
+  canonical_cn: 月亮照片
+  category: rc_codex
+  aliases:
+  - Moon Photo
+  summary_cn: 拍摄于将近百年前的超级月亮照片，无论哪个年代，总会有人记录着星空中的一切。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:54:u023
+  canonical_cn: 母体
+  category: rc_codex
+  aliases:
+  - '[URNC] Progenitor'
+  summary_cn: 与分裂素体为相对概念，全称为映溯母体，编号“Σ”，且母体并不唯一。 特指拥有分裂再生特质，吞噬实验体G-214“诺耶露”后所催生的具有自主意识的最高阶伯劳个体，可以控制由其分裂的一切伯劳素体，死亡后会导致所有尤其控制的分裂素体死亡。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:401001:u023
+  canonical_cn: 南联科技成果合集 — 内参：南联遗迹调查报告
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:23:u023
+  canonical_cn: 坚守攻击：原地对目标发动攻击。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500031:u024
+  canonical_cn: 斯瓦罗格
+  category: rc_codex
+  aliases:
+  - Svarog
+  summary_cn: 名称出自斯拉夫神话，即“火神”，是由罗联研发制造的第五代主战坦克，具有高防护强火力的特征，是罗联在北方战场上普遍应用的战争武器。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:503017:u024
+  canonical_cn: 红色手套
+  category: rc_codex
+  aliases:
+  - Red Gloves
+  summary_cn: 掉落在废弃列车旁的女式手套，用料非常讲究，似乎出自贵族之手。令人意外的是手套上竟检测出了浓重的硝烟反应。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:100301:u024
+  canonical_cn: 南联科技成果合集 — 内参：南联遗迹技术水平报告
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:24:u024
+  canonical_cn: 指定移动：优先向指定目标地点移动。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500131:u025
+  canonical_cn: 霍尔斯
+  category: rc_codex
+  aliases:
+  - Khors
+  summary_cn: 出自斯拉夫神话，即“太阳神”，是“斯瓦罗格”的改进型号，凭借强大的实力，在多个战场上立下了出色的战功，军队中存量不多，仅有少数的精锐士兵才有资格驾驶该单位参与作战。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:503018:u025
+  canonical_cn: 红龙挂件
+  category: rc_codex
+  aliases:
+  - Red Dragon Pendant
+  summary_cn: 非常可爱的小龙挂件，但在伯劳的影响下，一切红色都令人感觉恐惧，值得庆幸的是它并不会因为突然爆裂而血液四溅。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:58:u025
+  canonical_cn: 伯劳β
+  category: rc_codex
+  aliases:
+  - '[URNC] β Shrike'
+  summary_cn: 指分裂素体的进化版，拥有更强的恢复力，并能使用伯劳细胞制造出傀儡。 本质上是实验体G-214“诺耶露”和伯劳细胞结合而来的产物，比起分裂素体，其具有一定的自我意识，但仍旧受到映溯母体的操控。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:401401:u025
+  canonical_cn: 监视记录 — “木匠”工作组记录一
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:25:u025
+  canonical_cn: 指定移动：如果移动后自身射程内有敌方单位，会在原地发动攻击。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:630172:u026
+  canonical_cn: 亚利洛
+  category: rc_codex
+  aliases:
+  - Jarilo
+  summary_cn: 出自斯拉夫神话，即“战争与丰收之神”，是罗联中型装甲单位。此单位必须行驶在专属轨道之上，因此应用环境十分有限，通常只用于偏远地区的轨道巡逻。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:504000:u026
+  canonical_cn: VR游戏设备
+  category: rc_codex
+  aliases:
+  - VR Gaming Device
+  summary_cn: 全球限量一万余台的VR游戏设备。使用这台设备能够沉浸式地体验少年少女们运用特殊能力，一同保卫地球的故事。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:401501:u026
+  canonical_cn: 监视记录 — “木匠”工作组记录二
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:26:u026
+  canonical_cn: 指定进攻：优先向指定目标单位移动并发动进攻。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:912510:u027
+  canonical_cn: 路障
+  category: rc_codex
+  aliases:
+  - Barricade
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:504001:u027
+  canonical_cn: 小型便签本
+  category: rc_codex
+  aliases:
+  - Small Notepad
+  summary_cn: 破旧的便签本，表面磨损严重，隐约能看到封面的标志和“流亡者”几个字。内部记录着密密麻麻的名单，想必笔记的主人不想忘掉其中任何一个名字。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:19:u027
+  canonical_cn: 狐狸小队
+  category: rc_codex
+  aliases:
+  - '[AU] Squad Fox'
+  summary_cn: 隶属于米德，是因“面包房”行动而成立的执行小队，由卡尔·明德菲尔上尉带队。 狐狸小队负责在高加索地区对目标的实际搜索、接触工作。实际行动中，小队八人以伪装身份进入高加索地区，并分为两队对目标进行情报获取和搜索。
+    第一分队队长为卡尔·明德菲尔上尉，第二分队队长为安德森·金中尉。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:403001:u027
+  canonical_cn: 监视记录 — “木匠”工作组记录三
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:630179:u028
+  canonical_cn: 充能装置
+  category: rc_codex
+  aliases:
+  - Energy Charger
+  summary_cn: 罗联为解决大型装甲单位的能量问题而研发的辅助装置，通常只在战场上存在能量消耗类单位时才会投入使用。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:504002:u028
+  canonical_cn: 拼接手镯
+  category: rc_codex
+  aliases:
+  - Patchwork Bracelet
+  summary_cn: 由四种金属拼接而成的手镯，每一部分都镶嵌着一颗宝石。能戴上它的人一定身份尊贵，让人不由自主地加以信赖。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:20:u028
+  canonical_cn: 利刃小队
+  category: rc_codex
+  aliases:
+  - '[AU] Squad Razor'
+  summary_cn: 隶属于塔萨，是因“面包房”行动而成立的火力接应小队，由杰文·斯特林上尉带队。 利刃小队负责保障狐狸小队的撤离路线，并在前期建立安全屋，安排不同情况下的撤离点，并在必要时候提供火力支援。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:201401:u028
+  canonical_cn: CP57号档案 — Cp57号 特别实验原料
+  category: rc_codex
+  aliases:
+  - CP57 Files — Cp57 Special Experimental Materials
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:28:u028
+  canonical_cn: 休息：稍事休息，不参与战斗，也不能被攻击。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:630170:u029
+  canonical_cn: 防护装置
+  category: rc_codex
+  aliases:
+  - Defense Installation
+  summary_cn: 罗联研发的一种能够提供超大范围防御矩阵的辅助装置，能够很好地为友军提供防护效果，由于其实战性能出色，被广泛地应用于各大主要战场。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:504003:u029
+  canonical_cn: 小恐龙背包
+  category: rc_codex
+  aliases:
+  - Mr. P*zza
+  summary_cn: 据说是很受欢迎的小恐龙背包，在黄区的某个赏金猎人小队里见过同款。这个会是她遗失的吗？
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:21:u029
+  canonical_cn: 塔萨
+  category: rc_codex
+  aliases:
+  - '[AU] TASA'
+  summary_cn: 南极内防军中的精锐部队，亦是空军最具战斗力的地面作战单位之一，隶属南极空勤第一特种作战群。 全称战术空降突击部队（Tactical Air
+    Shock Army），简称塔萨（TASA）。 以惊人的作战方式、严酷的选拔训练以及高居不下的阵亡率而闻名。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:403501:u029
+  canonical_cn: CP57号档案 — CP57号 实验记录
+  category: rc_codex
+  aliases:
+  - CP57 Files — Cp57 Experiment Records
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:29:u029
+  canonical_cn: 吸引：已被声波吸引到，会持续靠近声源，发现敌方单位时，会转变为进攻模式。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:403201:u030
+  canonical_cn: 广域电子干扰器
+  category: rc_codex
+  aliases:
+  - Wide Area Electronic Jammer
+  summary_cn: 罗联针对南联军用器械专门研发制造的干扰型机械装置。虽然还未正式量产，但在多轮测试中表现优异，因此被中央军带到了北高加索地区投入实战。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:504004:u030
+  canonical_cn: 奇特的天平
+  category: rc_codex
+  aliases:
+  - Weird Scale
+  summary_cn: 拥有三个托盘的奇特天平，研究了很久也没明白其真实的用途，可能是过去某种古老仪式所使用的道具。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:22:u030
+  canonical_cn: 米德
+  category: rc_codex
+  aliases:
+  - '[AU] MID'
+  summary_cn: 南极最高情报机构，负责南极联邦所有对内和对外的情报任务。 全称南极联邦军队情报管理总局（Antarctic Union Army Main
+    Intelligence Directorate），简称米德（M.I.D），隶属军队，拥有对南极空勤第一特种作战群的调动和指挥权。 2092年，米德截获了罗联发现实验体“G-179
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:403101:u030
+  canonical_cn: CP57号档案 — “荆棘项圈”测试资料
+  category: rc_codex
+  aliases:
+  - CP57 Files — "Thorn Collar" Test Data
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:10350:u031
+  canonical_cn: 破片绊雷
+  category: rc_codex
+  aliases:
+  - Trip Mine
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:504005:u031
+  canonical_cn: 精致的锁芯
+  category: rc_codex
+  aliases:
+  - Exquisite Lock
+  summary_cn: 在地道门口意外捡到的锁芯，仔细研究后发现锁眼其实是幌子，真正的钥匙孔是外圈的五个小洞。似乎需要5把圆形的钥匙同时插入才能开锁。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:31:u031
+  canonical_cn: 面包房行动
+  category: rc_codex
+  aliases:
+  - '[AU] Operation Bakery'
+  summary_cn: “面包房”行动是南极联邦为了接应协助一名代号“面包房”的重要人物从高加索地带、罗联军事区撤离而进行的秘密行动。 2092年，南极情报部门米德截获罗联情报，秘密派遣8名特工以其他名义进入高加索地带，在隐蔽的情况下尽快寻找和定位“面包房”，完成撤离。
+    计划由卡尔·明德菲尔上尉领导，8名特工分为两组进入卡拉恰伊区捷别兰达市以
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:301201:u031
+  canonical_cn: CP57号档案 — 小型猛禽拍摄计划
+  category: rc_codex
+  aliases:
+  - CP57 Files — Small Raptor Photography Project
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:31:u031
+  canonical_cn: 我方角色在HP变为0的时候将进入垂危状态，可使用医疗箱解除垂危状态。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500020:u032
+  canonical_cn: 异变感染者
+  category: rc_codex
+  aliases:
+  - Transmogrified Infected Individual
+  summary_cn: 生存于重污染区内的嗜血生物，已经失去理智，只剩捕食本能。由于长期受到坍塌辐射粒子污染，身体结构逐渐发生了异变，拥有常人无法企及的超强爆发力，能够在复杂的环境中快速穿梭。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:504006:u032
+  canonical_cn: 防毒面罩
+  category: rc_codex
+  aliases:
+  - Gas Mask
+  summary_cn: 做工扎实的战术面罩，与阿特娜的轻薄款式有着明显的区别，似乎并不是军用市场上流通的型号。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:34:u032
+  canonical_cn: 物质穿梭机
+  category: rc_codex
+  aliases:
+  - '[AU] Material Shuttle'
+  summary_cn: 是使用微波能量随时进行物质坍塌传送及重塑作业的机器。 南极联邦逆向坍塌设备已经完成了小型化，单兵化的实践。除了海军和空军设备装有逆向坍塌设备外，南极联邦著名的TASA部队成员亦全员配备有单兵逆向坍塌设备。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:301601:u032
+  canonical_cn: 南联基因培育技术调查报告 — 南联基因培育技术调查报告
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:32:u032
+  canonical_cn: HP是单位可承受的伤害量，单位在HP变为0后将无法战斗。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500021:u033
+  canonical_cn: 晚期感染者
+  category: rc_codex
+  aliases:
+  - Terminally Infected Individual
+  summary_cn: 生存于重污染区内的嗜血生物，辐射污染已经深入骨髓，毫无理智可言。晚期感染者的皮肤表层已经质变，而体型也变得十分庞大，拥有远超常人的力量，能够轻易将身边的巨石扔向敌人。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:504007:u033
+  canonical_cn: 损坏的电击枪
+  category: rc_codex
+  aliases:
+  - Damaged Stun Gun
+  summary_cn: 由透明公司生产的电击枪，非常适合潜行时用来击晕目标，对于特工来说是必备的武器，可惜已经损坏了。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:46:u033
+  canonical_cn: 抗辐射感染症疫苗
+  category: rc_codex
+  aliases:
+  - '[AU] ELID Vaccine'
+  summary_cn: 指南极联邦科学家研制出的应对广域性低辐射感染症（ELID）的疫苗。 由于南极都市位于南极空洞遗迹之上，南极科学家很早就进行了抗辐射基因治疗及疫苗的研究。
+    稳定后的抗辐射感染症疫苗目前已是南联公民的强制要求：所有公民必须接受至少一次抗辐射基因治疗，而新出生的南联公民会在受孕后和一岁时进行两次抗辐射基因治疗。完成两次抗辐射
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:400401:u033
+  canonical_cn: 辐射病治疗报告 — 辐射病治疗报告
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:500022:u034
+  canonical_cn: 超级异变者兰布达
+  category: rc_codex
+  aliases:
+  - Super Mutant Lambda
+  summary_cn: 感染者中的超级异变体，它是敏捷型与力量型的结合体，体格素质达到了一个新的高度，无疑是所有同类中的最强悍的存在。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:504008:u034
+  canonical_cn: 石英手表
+  category: rc_codex
+  aliases:
+  - Quartz Watch
+  summary_cn: 刻有天文学符号的石英手表，时间非常精准，正好可以拿来对照难民车的时刻表。除此之外，把表盘上的圆环旋转到正确的位置，就能够通过指针判断五个行星的方位。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:52:u034
+  canonical_cn: 意识阻隔器
+  category: rc_codex
+  aliases:
+  - '[AU] Neural Inhibitor'
+  summary_cn: 指由G-179“洁芙缇”设计、菲利普博士协助制作完成的仪器，是为了黎格特制而成。佩戴在头部，用来阻隔诺耶露母体对黎格的虚识图景进行探测、感知与控制。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:300001:u034
+  canonical_cn: “三女神”实验记录档案 — 刨刀监视报告：项目启动
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:34:u034
+  canonical_cn: 回合结束时，当前阵营所有单位的AP将自动恢复至上限。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:530101:u035
+  canonical_cn: 伯劳分裂素体
+  category: rc_codex
+  aliases:
+  - Shrike Mitotic Specimen
+  summary_cn: 伯劳细胞分裂出的新型生命体，是威廉的实验产物。外貌拟态成了“三女神”之一诺耶露的样子，看似普通的少女却具备着超强的作战能力。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:504009:u035
+  canonical_cn: 闪光绊雷
+  category: rc_codex
+  aliases:
+  - Flash Mine
+  summary_cn: 旧款式的闪光绊雷，简单的改造却成为了无数人的噩梦。令人意外的是，现在的战场上已没有人再使用类似的道具。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:403301:u035
+  canonical_cn: “三女神”实验记录档案 — 刨刀监视报告：对象资料
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:35:u035
+  canonical_cn: 我方单位AP可用于移动、攻击、潜行、合成以及使用道具等。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:504010:u036
+  canonical_cn: 生锈的刀
+  category: rc_codex
+  aliases:
+  - Rusty Blade
+  summary_cn: 锈到无法看清原貌的刀，与其匹配的另一把剑已经不见踪影。也许它们也曾在主人的手里，如神话中的战马般一往无前。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:41:u036
+  canonical_cn: 晶条
+  category: rc_codex
+  aliases:
+  - '[Other] Crystals'
+  summary_cn: 指在北高加索地区的非官方流通货币，又称“坍塌晶条”。 是受到辐射影响后的矿物晶簇，多为淡蓝色，一般出现在黄区，因此开采困难。其辐射含量安全，拥有较高的工业价值，在黑市流通颇广，常作为私下交易的标的物。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:401901:u036
+  canonical_cn: “三女神”实验记录档案 — 菲利普工作笔记副本
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:36:u036
+  canonical_cn: 敌方单位每回合行动1次，包含1次移动和1次攻击，攻击时不消耗AP。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:504011:u037
+  canonical_cn: 锋利的锯链
+  category: rc_codex
+  aliases:
+  - Sharp Chainsaw
+  summary_cn: 在ELID残骸上发现的锯链。居然有人有胆量和ELID近身搏斗，甚至成功杀死了ELID，真是难以想象。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:45:u037
+  canonical_cn: 昙花
+  category: rc_codex
+  aliases:
+  - '[Neutral] Epiphyllum'
+  summary_cn: 指一种可以吸收坍塌辐射的变异植物。 在非花期内，昙花集群所在地区的辐射浓度由于集群吸收明显低于周边，然而在花期，这一地区的辐射浓度会随着昙花开放急剧升高。经研究，昙花在开花的一瞬间可以释放出极高浓度辐射，具有极大危险性。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:403401:u037
+  canonical_cn: “三女神”实验记录档案 — 威廉与菲利普夫妇合影
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:37:u037
+  canonical_cn: 部分敌方单位的特质会改变行动内容，可以在单位详情中查看。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:402401:u038
+  canonical_cn: 寨昂
+  category: rc_codex
+  aliases:
+  - Xion
+  summary_cn: 狼人突击队中的精英战士，以极快的行动速度在军中闻名，是奥列格的心腹之一。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:504012:u038
+  canonical_cn: 抗争纪念币
+  category: rc_codex
+  aliases:
+  - Commemorative Coin
+  summary_cn: 清除ELID是重建隔离区的第一步，而人们在对抗ELID的过程中付出了惨烈的代价。为了纪念牺牲的士兵们，罗联政府发行了这一款极具价值的纪念硬币。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:6:u038
+  canonical_cn: 海伦娜
+  category: rc_codex
+  aliases:
+  - '[Character] Helena'
+  summary_cn: 海伦娜·马丁，物理学家，南极联邦军事医学研究院坍塌辐射与基因医学所副所长。 与菲利普·马丁在研究所共事，两人于2068年结婚，两年后生下一子蒙德。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:38:u038
+  canonical_cn: 单位移动需要消耗AP，在不同地形上移动消耗的AP存在差异。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:403102:u039
+  canonical_cn: 安格斯
+  category: rc_codex
+  aliases:
+  - Aengus
+  summary_cn: 奥列格麾下的小队长之一，对各类投掷武器有着非常深入的研究，作战时会随身携带自己特制的闪光弹。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:504013:u039
+  canonical_cn: 超级坦克图纸
+  category: rc_codex
+  aliases:
+  - Super Tank Blueprint
+  summary_cn: 朴素的图纸上记载着设计师非常大胆的创意，更可怕的是一旁的罗联士兵已经开始动工了！事到如今偷偷拿掉一页或许是个不错的想法。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:900001:u039
+  canonical_cn: 坍塌与逆向坍塌技术概论 — 坍塌与逆向坍塌技术概论
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:402801:u040
+  canonical_cn: 蒂安
+  category: rc_codex
+  aliases:
+  - Thian
+  summary_cn: 罗联军队中知名度很高的精英医疗兵，曾在战场上以一己之力完成了几乎不可能做到的救治工作，同时在新人的培养上也颇有心得，因其在军中多次作出卓越贡献而获得了“血色天使”的称号。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:504014:u040
+  canonical_cn: 机器人漫画书
+  category: rc_codex
+  aliases:
+  - Mecha Comic
+  summary_cn: 《武装机兵》的设定批注版。书页间写满了各种各样的随笔，感想、当天的日记、对某人的吐槽乃至机甲设计图——一切都在某一页后戛然而止。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:2:u040
+  canonical_cn: 坎普菲
+  category: rc_codex
+  aliases:
+  - '[Character] Kämpfe'
+  summary_cn: 坎普菲·坎贝尔上校，塔萨空中突击队指挥官，隶属于南极联邦特种作战司令部。 与卡尔·明德菲尔上尉、菲利普·马丁教授关系密切，在菲利普夫妇失踪后，收养了他们的儿子蒙德。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:40:u040
+  canonical_cn: 单位移动时可以穿过己方单位，无法穿过敌方单位。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:10200406:u041
+  canonical_cn: 艾弗
+  category: rc_codex
+  aliases:
+  - Ivor
+  summary_cn: 切尔克斯克公路检查站站长，是军队中首屈一指的手雷投掷专家。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:504015:u041
+  canonical_cn: 人形标靶
+  category: rc_codex
+  aliases:
+  - Target Dummy
+  summary_cn: 训练用的人形标靶，被制作成了富有力量感的造型，仿佛是身着披风的英雄。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:900003:u041
+  canonical_cn: 近代遗迹研究 — 近代遗迹研究
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:41:u041
+  canonical_cn: 移动时，点击目的地后无法撤销，请在预览时关注相关信息。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:10200407:u042
+  canonical_cn: 艾伊
+  category: rc_codex
+  aliases:
+  - Aye
+  summary_cn: 切尔克斯克公路检查站副站长，日常工作中爱出风头，特别享受震撼别人的感觉。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:504016:u042
+  canonical_cn: 神秘项链
+  category: rc_codex
+  aliases:
+  - Mysterious Necklace
+  summary_cn: 神秘的金属项链。整体造型古朴简单，蔚蓝色的水晶之内仿佛有无限空间引人遐想。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:keyword:3:u042
+  canonical_cn: 瓦西里
+  category: rc_codex
+  aliases:
+  - '[Character] Vasiliy'
+  summary_cn: 瓦西里·米特洛维奇中将，罗联高级军官，隶属于东欧战区中央防卫局。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:secret:900004:u042
+  canonical_cn: GAVIRUL重现计划 — GAVIRUL重现计划
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:tips:42:u042
+  canonical_cn: 淡蓝色的移动范围表示我方单位移动到此处后，还有足够的AP进行攻击。
+  category: rc_codex
+  aliases: []
+  summary_cn: ''
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:enemies:10200601:u043
+  canonical_cn: 马赫
+  category: rc_codex
+  aliases:
+  - Mach
+  summary_cn: 罗联精英狙击兵小队长，一双鹰眼精准锁敌，确保每一发子弹可以射入敌人的要害。
+  sources:
+  - rc:codex:main
+- term_id: rc:rc:codex:items:504017:u043
+  canonical_cn: 破旧的白大褂
+  category: rc_codex
+  aliases:
+  - Worn-out White Coat
+  summary_cn: 只剩一只袖子的破旧白大褂。袖口标着一个美丽的名字，伊莎朵拉。它的主人是否也如白天鹅般优雅？
+  sources:
+  - rc:codex:main
+- term_id: g1ce:gfl1:codex:fairy:1:u001
+  canonical_cn: 勇士妖精
+  category: fairy
+  aliases:
+  - 용사요정
+  summary_cn: 「什么都没结束！什么都没有，除了放假！」 拥有提高攻击效率的能力，平日可用于整理装备。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:squad:1:u001
+  canonical_cn: BGM-71
+  category: heavy_ordnance
+  aliases: []
+  summary_cn: 喜爱桌游的四人小组，在战场上追求一击必胜，以便早些返回基地继续游戏。由于个性迥异，在团队做出决策时会以抽牌的方式排除不同意见。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:2:u002
+  canonical_cn: 暴怒妖精
+  category: fairy
+  aliases:
+  - 激怒妖精
+  - 격노요정
+  summary_cn: 「来啊魔鬼！把你送到真正的地狱中啊！」 拥有的提高暴击效率的能力，平日可用于喊话和吵架助理。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:squad:2:u002
+  canonical_cn: AGS-30
+  category: heavy_ordnance
+  aliases: []
+  summary_cn: 好奇心旺盛的三人小组，对人形们错综复杂的关系网充满兴趣。与道听途说相比，三人更喜欢直接观察，因此常常能在基地最热闹的地方发现她们的身影。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:3:u003
+  canonical_cn: 盾甲妖精
+  category: fairy
+  aliases:
+  - 装甲妖精
+  - 방패요정
+  summary_cn: 「记住，别说俄语……因为我、我听不懂啊……」 拥有提高霰弹装甲的能力，平日可用于地面安全工作。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:squad:3:u003
+  canonical_cn: 2B14
+  category: heavy_ordnance
+  aliases: []
+  summary_cn: 严于律己的三人小组，无论战斗还是日常行事，都以规章条例为准。对她们而言，违反条例是一种非常刺激的体验，三人都曾偷偷尝试过，只是为了保持良好的形象而彼此隐瞒著。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:4:u004
+  canonical_cn: 护盾妖精
+  category: fairy
+  aliases:
+  - 護盾妖精
+  - 守護妖精
+  - 수호요정
+  summary_cn: 「已经没什么好怕的了。」 拥有力场护盾的能力，平日可用于防雨防尘防骚扰。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:squad:4:u004
+  canonical_cn: M2
+  category: heavy_ordnance
+  aliases: []
+  summary_cn: 非常注重气氛的三人小组，即便在布置阵地时也会营造出足够的战场氛围，并乐在其中。随队携带的玩具熊会在不同场合担当不同的身份，有时是联络员，有时则会成为指挥官的化身。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:5:u005
+  canonical_cn: 防御妖精
+  category: fairy
+  aliases:
+  - 防禦妖精
+  - 방어요정
+  summary_cn: 「你们真的……不是在说谎吗？」 拥有提高防御的能力，平日可用于保守秘密和紧急护理。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:squad:5:u005
+  canonical_cn: AT4
+  category: heavy_ordnance
+  aliases: []
+  summary_cn: 喜欢追求舒适感的三人小组，会在战斗开始前准备充分的物资来应对战时的各种需求。但同样因为追求舒适，结束战斗的三人常常为谁来处置剩余物资而争执很久。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:6:u006
+  canonical_cn: 嘲讽妖精
+  category: fairy
+  aliases:
+  - 嘲諷妖精
+  - 挑発妖精
+  - 도발요정
+  summary_cn: 「嘎啊！嘎啊！白痴！白痴！」 拥有制造嘲讽靶机的能力，平日可用于恶作剧。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:squad:6:u006
+  canonical_cn: QLZ-04
+  category: heavy_ordnance
+  aliases: []
+  summary_cn: 追求火力至上的三人小组，出战时会携带比原定需求多出一倍的弹药量，并在战斗中全部倾泻到敌人头上。日常饮食中也追求著绝对火力，喜爱辛辣口味，随身携带著调味用的辣椒。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:7:u007
+  canonical_cn: 狙击妖精
+  category: fairy
+  aliases:
+  - 狙擊妖精
+  - 狙撃妖精
+  - 저격요정
+  summary_cn: 「人形能救的，只有自己一方的事情。」 拥有狙击敌人的能力，平日可用于校准武器。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:squad:7:u007
+  canonical_cn: Mk 153
+  category: heavy_ordnance
+  aliases: []
+  summary_cn: 喜欢街头文化的三人小组，由她们组建的说唱乐队经常参加各种地下演出。而为了打响名气，不管在舞台上还是战场上，她们都会留下自己乐队的队标涂鸦。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:8:u008
+  canonical_cn: 炮击妖精
+  category: fairy
+  aliases:
+  - 炮擊妖精
+  - 砲撃妖精
+  - 포격요정
+  summary_cn: 「嘿嘿，为了格里芬！」 拥有发动迫击炮的能力，平日可用于大扫除。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:squad:8:u008
+  canonical_cn: PP-93
+  category: heavy_ordnance
+  aliases: []
+  summary_cn: 喜欢露营的三人小组，由于常常结伴到野外探险求生，使她们在环境恶劣的战场上也能发挥出优秀的火力。不过因为过于喜爱露营，在基地内其他队伍来访时，往往也只会拿出各种方便食品来招待。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:9:u009
+  canonical_cn: 空袭妖精
+  category: fairy
+  aliases:
+  - 空襲妖精
+  - 공습요정
+  summary_cn: 「嘻嘻，除了逃跑，你好像什么都没学到呢。」 拥有空袭打击的能力，平日可用于高空作业。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:squad:9:u009
+  canonical_cn: Mk 47
+  category: heavy_ordnance
+  aliases: []
+  summary_cn: 冷淡而默契的三人小组，日常交流几乎全靠意念，但却能完美配合、精准打击敌方。据说三人经常会在队内「分赃」时大打出手，不过这一传言至今尚未被证实。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:10:u010
+  canonical_cn: 增援妖精
+  category: fairy
+  aliases:
+  - 増援妖精
+  - 증원요정
+  summary_cn: 「去获胜吧！怜悯可是一种软弱哦！」 拥有呼叫增援人形的能力，平日可用于通讯和紧急呼救。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:squad:10:u010
+  canonical_cn: RPG-29
+  category: heavy_ordnance
+  aliases: []
+  summary_cn: 喜欢鉴赏的三人小组，经常在战场上对敌人品头论足，然后给出评分。日常生活中，三人也会对相处的同伴打分，而最高得分者，始终是稳坐指挥中心的那一位。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:11:u011
+  canonical_cn: 空降妖精
+  category: fairy
+  aliases:
+  - 空挺妖精
+  - 공수요정
+  summary_cn: 「你先跳，还是我先跳呢？」 拥有控制机场的能力，平日可用于布置场地。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:squad:11:u011
+  canonical_cn: L9A1
+  category: heavy_ordnance
+  aliases: []
+  summary_cn: 年纪轻轻就渴望著退休的三人小组，整日畅想退休后的悠闲生活，并将其视为作战中的最大动力。经常会不由自主地接下双倍任务，好为自己的退休储蓄再填一笔。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:12:u012
+  canonical_cn: 布雷妖精
+  category: fairy
+  aliases:
+  - 佈雷妖精
+  - 地雷妖精
+  - 매설요정
+  summary_cn: 「哼哼，是时候让战斗更刺激一点了。」 拥有布置地雷的能力，平日可用于栽种作物。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:13:u013
+  canonical_cn: 火箭妖精
+  category: fairy
+  aliases:
+  - 로켓요정
+  summary_cn: 「嘻嘻……我在你上面……」 拥有发射火箭炮的能力，平日可用于庆典烟火工作。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:14:u014
+  canonical_cn: 工事妖精
+  category: fairy
+  aliases:
+  - 공사요정
+  summary_cn: 「工作！工作！」 拥有的建造堡垒能力，平日可用于维修和建造微型设施。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:15:u015
+  canonical_cn: 指挥妖精
+  category: fairy
+  aliases:
+  - 指揮妖精
+  - 지휘요정
+  summary_cn: 「学会了我的运营，剩下的只要Rush过去！」 拥有提高经验的能力，平日可用于辅助演习和教学。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:16:u016
+  canonical_cn: 搜救妖精
+  category: fairy
+  aliases:
+  - 捜索妖精
+  - 수색요정
+  summary_cn: 「RFB你又在打电动哦！」 拥有搜救人形的能力，平日可用于叫大家集合外出或吃饭。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:17:u017
+  canonical_cn: 照明妖精
+  category: fairy
+  aliases:
+  - 조명요정
+  summary_cn: 「被掳走的人……在隧道的……另一边？」 拥有夜间额外视野的能力，平日可用于夜间探险和打暗号。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:18:u018
+  canonical_cn: 黄金妖精
+  category: fairy
+  aliases:
+  - 黃金妖精
+  - 황금요정
+  summary_cn: 「这个世界，只有金钱与智慧！」 拥有……也许拥有炫耀的能力，至少平日是可以这样啦！
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:19:u019
+  canonical_cn: 炊事妖精
+  category: fairy
+  aliases:
+  - 취사요정
+  summary_cn: 「来来来别客气，就像在自己家里一样！」 拥有给梯队施加随机增益的能力，平日可用于制作料理（美食和毒物全看心情）。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:20:u020
+  canonical_cn: 花火妖精
+  category: fairy
+  aliases:
+  - 폭죽요정
+  summary_cn: 「来吧！请在烟花绚烂的天空下，表明你们的心意吧！」 拥有释放烟花的能力，平日可用来庆祝仪式或惊吓他人，不分昼夜。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:21:u021
+  canonical_cn: 年兽妖精
+  category: fairy
+  aliases:
+  - 年獸妖精
+  - 年獣妖精
+  - 도깨비 요정
+  summary_cn: 「走过南，闯过北，压岁红包必须给！嗷——！」 拥有释放杀伤性爆竹的能力，平日可用于节庆活动、捕捞鱼鲜、论坛交流。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:22:u022
+  canonical_cn: 海滩妖精
+  category: fairy
+  aliases:
+  - 海灘妖精
+  - 海辺妖精
+  - 해변요정
+  summary_cn: 「不会享受假日的人，会被愤怒的独角兽撞翻哦！「 拥有短距离击退的能力，平日可用于清空场地。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:23:u023
+  canonical_cn: 连击妖精
+  category: fairy
+  aliases:
+  - 連擊妖精
+  - 連撃妖精
+  - 연타요정
+  summary_cn: 「还不够！不许停下来啊，可恶！」 拥有连续输送增益的能力，平日可用于追捕并惩戒出千牌手，直至他们力竭倒下。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:24:u024
+  canonical_cn: 立盾妖精
+  category: fairy
+  aliases:
+  - 障壁妖精
+  - 장벽요정
+  summary_cn: 「左侧弹……啊不，护甲太薄了！」 拥有为梯队内带护甲人形张开护盾的能力，平日可用于负重减肥和包快递。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:25:u025
+  canonical_cn: 双生妖精
+  category: fairy
+  aliases:
+  - 雙生妖精
+  - 双子妖精
+  - 쌍둥이 요정
+  summary_cn: 「我们是命运的共同体，可不允许你偏心！」 拥有召唤共生双子的能力，平日可用于人形扩建的适应训练或二人转表演。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:26:u026
+  canonical_cn: 原型妖精
+  category: fairy
+  aliases:
+  - 시조요정
+  summary_cn: 「我是最初的，也是最后的……一切都会始于我，一切都会终于我。」 拥有增幅其他妖精的能力，平日可帮忙模型拼装和占座。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:27:u027
+  canonical_cn: 祥瑞妖精
+  category: fairy
+  aliases:
+  - 瑞兆妖精
+  - 경사요정
+  summary_cn: 「福禄寿三星共照，天地人一气同春，新年好，新年好——！」 拥有投放神秘桃子的能力，平日可用于指挥官日常饮食，以及人形特供水果拼盘。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:28:u028
+  canonical_cn: 沙舞妖精
+  category: fairy
+  aliases:
+  - 砂舞妖精
+  - 모래춤 요정
+  summary_cn: 「沙与水，生与死，周而复始！」 拥有召唤沙尘暴的能力，平日可用于庭院造景。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:29:u029
+  canonical_cn: 应援妖精
+  category: fairy
+  aliases:
+  - 應援妖精
+  - 応援妖精
+  - 응원요정
+  summary_cn: 「北风吹，战鼓擂，我们指挥官怕过谁！」 拥有利用声势压迫对手的能力，平时可用于增加自卑人形的信心。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:30:u030
+  canonical_cn: 魔女妖精
+  category: fairy
+  aliases:
+  - 마녀요정
+  summary_cn: 「尽管巫术是假的，捉弄人的能力却是真的。要小心。」 拥有占卜和诅咒的能力，平日可用于对摸鱼的人形施压。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:31:u031
+  canonical_cn: 陷阱妖精
+  category: fairy
+  aliases:
+  - 罠妖精
+  - 함정요정
+  summary_cn: 「哎呀，你什么时候产生出了没有踏进陷阱的错觉？」 拥有架设陷阱的能力，平日里可用于守卫零食仓库。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:32:u032
+  canonical_cn: 和平妖精
+  category: fairy
+  aliases:
+  - 平和妖精
+  - 평화요정
+  summary_cn: 「已经没有必要再战斗了……要打，去靶场打吧！」 拥有使干戈平息的能力，平日里可用于调解矛盾。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:33:u033
+  canonical_cn: 护理妖精
+  category: fairy
+  aliases:
+  - 護理妖精
+  - 看護妖精
+  - 간호요정
+  summary_cn: 「请让一让，医生来了哦！」 拥有紧急治疗的能力，平时也可充当兽医。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:34:u034
+  canonical_cn: 玩具妖精
+  category: fairy
+  aliases:
+  - 완구요정
+  summary_cn: 「欢乐时光就要开始了！！」 拥有使梯队获得随机BUFF的能力，会在人形完成任务的同时还原手中的魔方，并射出红色雷射庆祝。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:35:u035
+  canonical_cn: 英雄妖精
+  category: fairy
+  aliases:
+  - ヒーロー妖精
+  - 히어로 요정
+  summary_cn: 「格里芬与世界的和平由我来守护！」 拥有变身和发射光线的能力，平日可用于遥控各类红外线家用电器。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:36:u036
+  canonical_cn: 治愈妖精
+  category: fairy
+  aliases:
+  - 治癒妖精
+  - 치유요정
+  summary_cn: 「愿圣歌的光芒，可以抚平你的创伤♪……」 拥有吟诵圣歌治愈伤痛的能力，平日可用于心理疗愈或充当氛围型BGM。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:37:u037
+  canonical_cn: 电磁妖精
+  category: fairy
+  aliases:
+  - 電磁妖精
+  - 전자기 요정
+  summary_cn: 「是我的回合，倒下吧！」 拥有使敌方迟缓的能力，平时可用于加强对电子游戏上瘾的人形的管理。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:38:u038
+  canonical_cn: 海盗妖精
+  category: fairy
+  aliases:
+  - 海盜妖精
+  - 海賊妖精
+  - 해적요정
+  summary_cn: 「你的宝物都是我的，我的宝物还是我的！」 拥有宝物定位和掠夺的能力，平日可用于快速搜寻稀缺的物资。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:39:u039
+  canonical_cn: 疾跑妖精
+  category: fairy
+  aliases:
+  - 疾走妖精
+  - 질주요정
+  summary_cn: 「跑得快的秘诀？嗯……想像有一只豹在追你？」 拥有源源不断的体力和持之以恒的耐力，平日可用于监督懒惰的人形完成健身指标。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:40:u040
+  canonical_cn: 黑洞妖精
+  category: fairy
+  aliases:
+  - ブラックホール妖精
+  - 블랙홀 요정
+  summary_cn: 「从一而始，也皆归于一！」 拥有制造小规模黑洞的能力，平时可用于在突击检查前紧急整理物品。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:41:u041
+  canonical_cn: 太空妖精
+  category: fairy
+  aliases:
+  - 宇宙妖精
+  - 우주요정
+  summary_cn: 「嘿嘿，想一起游历浩瀚的宇宙吗？」 具有操纵局部重力场的能力，平日可用于运输重型装备。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:1004:u042
+  canonical_cn: 希依
+  category: fairy
+  aliases:
+  - スイ
+  - 스이
+  summary_cn: 「我需要你，请留在我身边哦！」 拥有指定地点施加增益的能力，平时会帮大家蹲点观察和约会盯梢。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:1005:u043
+  canonical_cn: 世拉&妮娜
+  category: fairy
+  aliases:
+  - セラ＆ニーナ
+  - 세라&니나
+  summary_cn: 「在白色的宇宙下，找到闪闪发光的我们吧！」 拥有提高我方伤害并降低敌方命中的能力，平时会帮大家加油鼓劲和贬损对方（看谁抢先聘用她们）。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:1006:u044
+  canonical_cn: 普蕾娅&卡米莉娅
+  category: fairy
+  aliases:
+  - 普蕾婭&卡米莉婭
+  - フレイヤ&カミリア
+  - 프레이야&카밀리아
+  summary_cn: 「最后的夜晚来临了，你要选择哪一个我呢？」 拥有在特殊点有损地获得不同增益的能力，平时会赠予大家一些不可捉摸的预言和教诲，但免费的往往不是好东西。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:1007:u045
+  canonical_cn: 安娜·格雷姆
+  category: fairy
+  aliases:
+  - アナ・グレアム
+  - 안나 그램
+  summary_cn: 「……悬念总有存在的理由，对吧？」 拥有调整梯队回避和伤害的能力——也许你看到的是她，也许你看到的只是一粒有趣的尘埃。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:1008:u046
+  canonical_cn: 浩二
+  category: fairy
+  aliases:
+  - 코지
+  summary_cn: 「想要快点长大，成为像姐姐一样独当一面的恶魔。」 拥有召唤风雪、降低敌人射速的能力，平常可用于制造刨冰和室内降温，是夏季省钱的绝佳伴侣。
+  sources:
+  - gfl1:codex:client_extras
+- term_id: g1ce:gfl1:codex:fairy:1009:u047
+  canonical_cn: DR鸡
+  category: fairy
+  aliases:
+  - DR雞
+  - コッコ君
+  - 콧코 군
+  summary_cn: 「咯咯？咯~咯~咯~咯~（较量舞步？那就来吧！）」 拥有提供护盾和提升战斗力的能力，平日可用于舞蹈培训和形象美化。
+  sources:
+  - gfl1:codex:client_extras

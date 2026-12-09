@@ -1,0 +1,41 @@
+schema_version: "1.0"
+description: "跨平台（Windows / macOS / Linux）llama-server HTTP 推理边车配置模板"
+
+runtime:
+  binary: "llama-server"
+  backend: "auto" # 自动探测：cuda（NVIDIA 优先）-> vulkan（Windows/Linux 独显）-> metal（macOS Apple Silicon）-> rocm -> cpu
+  device: "auto"
+  host: "127.0.0.1"
+  profile: "full" # 可选：full（双 4B 满层） / balanced（4B 向量 + 0.6B 重排） / embed-only / cpu
+
+models:
+  embedder:
+    model_id: "Qwen/Qwen3-Embedding-4B"
+    gguf_path: "models/gguf/Qwen3-Embedding-4B-Q4_K_M.gguf"
+    hf_repo: "Qwen/Qwen3-Embedding-4B-GGUF"
+    port: 18081
+    pooling: "last"
+    mrl_dim: 1024
+    ctx_size: 1024
+    batch_size: 1024
+    ubatch_size: 1024
+    kv_cache_type: "q8_0"
+    flash_attn: "on"
+    gpu_layers: 99
+    vram_budget_mb: 2600
+
+  reranker:
+    model_id: "Qwen/Qwen3-Reranker-4B"
+    gguf_path: "models/gguf/Qwen3-Reranker-4B.Q4_K_M.gguf"
+    hf_repo: "mradermacher/Qwen3-Reranker-4B-GGUF"
+    fallback_0_6b_repo: "Qwen3-Reranker-0.6B-GGUF"
+    fallback_0_6b_path: "models/gguf/Qwen3-Reranker-0.6B-Q8_0.gguf"
+    port: 18082
+    protocol: "qwen3_logprob"
+    ctx_size: 1024
+    batch_size: 1024
+    ubatch_size: 1024
+    kv_cache_type: "q8_0"
+    flash_attn: "on"
+    gpu_layers: 99
+    vram_budget_mb: 2700

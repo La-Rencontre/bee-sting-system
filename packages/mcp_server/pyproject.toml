@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "gfl-mcp"
+version = "0.1.0"
+description = "《少女前线》剧情考据助手薄壳协议网关与人类审签台（FastMCP + gfl-admin）"
+requires-python = ">=3.11"
+dependencies = [
+  "gfl-engine",
+  "fastmcp>=2.0",
+  "typer>=0.15",
+  "rich>=13.9",
+  "pydantic>=2.10",
+  "httpx>=0.27",
+  "beautifulsoup4>=4.12",
+  "curl-cffi>=0.17.0",
+  "trafilatura>=1.12.0",
+]
+
+[project.optional-dependencies]
+full = [
+  "gfl-engine[full]",
+]
+browser = [
+  "patchright>=1.64.4",
+  "playwright>=1.49",
+]
+
+[project.scripts]
+gfl-mcp = "gfl_mcp.server:main"
+gfl-mcp-server = "gfl_mcp.server:main"
+gfl-admin = "gfl_mcp.admin_cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gfl_mcp"]

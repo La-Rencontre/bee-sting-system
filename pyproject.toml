@@ -1,0 +1,54 @@
+[project]
+name = "gfl-lore-assistant"
+version = "0.1.0"
+description = "《少女前线》全系列 AI 剧情考据助手 Monorepo"
+requires-python = ">=3.11"
+dependencies = [
+    "curl-cffi>=0.17.0",
+    "patchright>=1.64.4",
+    "pyyaml>=6.0.4",
+]
+
+[dependency-groups]
+dev = [
+  "gfl-compiler",
+  "gfl-engine[full]",
+  "gfl-mcp[full]",
+  "pytest>=8.3",
+  "ruff>=0.9",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = [
+  "packages/compiler",
+  "packages/engine",
+  "packages/mcp_server",
+]
+
+[tool.uv.sources]
+gfl-compiler = { workspace = true }
+gfl-engine = { workspace = true }
+gfl-mcp = { workspace = true }
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = [
+  "packages/compiler/src",
+  "packages/engine/src",
+  "packages/mcp_server/src",
+  "tests",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/build_agents_skeleton.py" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

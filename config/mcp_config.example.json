@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "gfl-lore-assistant": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "${GFL_PROJECT_ROOT:-.}",
+        "--package",
+        "gfl-mcp",
+        "gfl-mcp-server"
+      ],
+      "env": {
+        "GFL_PROJECT_ROOT": "${GFL_PROJECT_ROOT:-.}",
+        "GFL_SPACES_CONFIG": "config/spaces.yaml",
+        "GFL_STAGING_DB": "data/staging.db",
+        "GFL_EMBED_API_BASE": "http://127.0.0.1:18081/v1",
+        "GFL_RERANK_API_BASE": "http://127.0.0.1:18082",
+        "GFL_RERANK_PROTOCOL": "auto"
+      }
+    }
+  }
+}

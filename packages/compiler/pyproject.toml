@@ -1,0 +1,26 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "gfl-compiler"
+version = "0.1.0"
+description = "《少女前线》剧情考据助手离线双态编译平面（Colab 重编译 + 本地轻编译 + ETL 清洗）"
+requires-python = ">=3.11"
+dependencies = [
+  "pydantic>=2.10",
+  "pyyaml>=6.0",
+  "jieba>=0.42.1",
+  "python-docx>=1.1.2",
+  "zstandard>=0.23.0",
+  "pymupdf>=1.25",
+  "pillow>=11.0",
+  "google-genai>=1.10",
+  "lancedb>=0.20",
+  "pyarrow>=18.0",
+  "igraph>=0.11",
+  "numpy>=2.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gfl_compiler"]

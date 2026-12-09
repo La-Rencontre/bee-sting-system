@@ -1,0 +1,262 @@
+schema_version: "2.0"
+
+tags:
+  - tag_name: core.work
+    namespace: core
+    display_name_cn: 所属作品
+    description_cn: 原始条目的所属作品标识（gfl1/gfl2/nc/rc/artbook/bakery_legacy/leak/timeline）
+    value_type: string
+    ui_priority: 100
+    default_value_json: '""'
+    searchable: true
+    display_mode: filter_facet
+    status: active
+    allowed_values: ["gfl1", "gfl2", "nc", "rc", "artbook", "bakery_legacy", "fc", "leak", "timeline", "private_note", "cross_work"]
+    disclosure_required: true
+    llm_handling_rule: "跨作品综合分析时必须明确指出每条论据所属的作品代号，严禁将不同时间线或重制版设定无声明混写。"
+
+  - tag_name: core.doc_type
+    namespace: core
+    display_name_cn: 文档体裁
+    description_cn: 文档体裁分类（script/dossier/voice/confidential_file/codex/comic/leak_draft）
+    value_type: string
+    ui_priority: 95
+    default_value_json: '""'
+    searchable: true
+    display_mode: filter_facet
+    status: active
+    allowed_values: ["script", "dossier", "voice", "confidential_file", "codex", "comic", "leak_draft", "media_caption", "private_note", "research_note", "entity_profile", "theory"]
+    disclosure_required: false
+    llm_handling_rule: "区分正式剧本(script)、机密档案(confidential_file)与角色语音/设定集体裁，注明证据文体出处。"
+
+  - tag_name: core.title_cn
+    namespace: core
+    display_name_cn: 篇目标题
+    description_cn: 原始文档中文标题
+    value_type: string
+    ui_priority: 92
+    default_value_json: '""'
+    searchable: true
+    display_mode: inline_badge
+    status: active
+
+  - tag_name: core.section_title_cn
+    namespace: core
+    display_name_cn: 章节标题
+    description_cn: 章节或分幕中文标题
+    value_type: string
+    ui_priority: 90
+    default_value_json: '""'
+    searchable: true
+    display_mode: inline_badge
+    status: active
+
+  - tag_name: core.lang_primary
+    namespace: core
+    display_name_cn: 主语种
+    description_cn: 原文主语种代码（zh-CN/zh-TW/en/jp/kr）
+    value_type: string
+    ui_priority: 85
+    default_value_json: '"zh-CN"'
+    searchable: true
+    display_mode: filter_facet
+    status: active
+
+  - tag_name: core.has_retcon
+    namespace: core
+    display_name_cn: 含吃书修订
+    description_cn: 是否涉及跨作品设定修订或后设覆盖（retcon_links 关联）
+    value_type: bool
+    ui_priority: 88
+    default_value_json: "false"
+    searchable: true
+    display_mode: inline_badge
+    status: active
+    disclosure_required: true
+    llm_handling_rule: "当命中记录存在修订关联时，必须调用 fetch_context 或对照新旧条目，严禁只引早期旧设定当作当前正史定论。"
+
+  - tag_name: core.superseded_by
+    namespace: core
+    display_name_cn: 替代条目
+    description_cn: 当本条目处于 superseded/deprecated 状态时指向新版条目或聚类标识
+    value_type: string
+    ui_priority: 87
+    default_value_json: "null"
+    searchable: true
+    display_mode: inline_badge
+    status: active
+    disclosure_required: true
+    llm_handling_rule: "该条目已被后续新版本或修订案取代，引述时必须优先追踪并呈现 superseded_by 指向的最新正史口径。"
+
+  - tag_name: core.canonical_cluster_id
+    namespace: core
+    display_name_cn: 规范聚类组
+    description_cn: 多版本或双语对照文档的规范聚合标识（例如机密文件 1/2/3 聚簇）
+    value_type: string
+    ui_priority: 75
+    default_value_json: "null"
+    searchable: true
+    display_mode: filter_facet
+    status: active
+
+  - tag_name: core.story_year_min
+    namespace: core
+    display_name_cn: 剧情起始年
+    description_cn: 文本显式线索或编年史锚定的最早剧情年份
+    value_type: int
+    ui_priority: 70
+    default_value_json: "null"
+    searchable: true
+    display_mode: filter_facet
+    status: active
+
+  - tag_name: core.story_year_max
+    namespace: core
+    display_name_cn: 剧情结束年
+    description_cn: 文本显式线索或编年史锚定的最晚剧情年份
+    value_type: int
+    ui_priority: 69
+    default_value_json: "null"
+    searchable: true
+    display_mode: filter_facet
+    status: active
+
+  - tag_name: sys.index_in_rag
+    namespace: sys
+    display_name_cn: 入库索引开关
+    description_cn: 控制切片是否参与 RAG 词法/向量主索引检索
+    value_type: bool
+    ui_priority: 50
+    default_value_json: "true"
+    searchable: true
+    display_mode: internal_only
+    status: active
+
+  - tag_name: sys.space_id
+    namespace: sys
+    display_name_cn: 命名空间
+    description_cn: 数据所属空间隔离标识（official_canon / my_private_dynamic）
+    value_type: string
+    ui_priority: 45
+    default_value_json: '"official_canon"'
+    searchable: true
+    display_mode: internal_only
+    status: active
+
+  - tag_name: sys.source_tier
+    namespace: sys
+    display_name_cn: 来源层级标识
+    description_cn: 投影条目来源说明（raw_ledger / user_staging）
+    value_type: string
+    ui_priority: 40
+    default_value_json: '"raw_ledger"'
+    searchable: false
+    display_mode: internal_only
+    status: active
+
+  - tag_name: lore.is_map_caption
+    namespace: lore
+    display_name_cn: 地图配文存根
+    description_cn: 是否为泄露地图或情报图的配对短文字说明
+    value_type: bool
+    ui_priority: 65
+    default_value_json: "false"
+    searchable: true
+    display_mode: inline_badge
+    status: active
+
+  - tag_name: lore.asset_id
+    namespace: lore
+    display_name_cn: 关联媒体资产
+    description_cn: 与切片对应的媒体资产主键（media_assets.asset_id）
+    value_type: string
+    ui_priority: 62
+    default_value_json: "null"
+    searchable: true
+    display_mode: filter_facet
+    status: active
+
+  - tag_name: lore.image_type
+    namespace: lore
+    display_name_cn: 情报图类型
+    description_cn: 视觉解析识别出的图像类型（战役态势图/地图地理图/军事编制图/机制图示/其他）
+    value_type: string
+    ui_priority: 60
+    default_value_json: "null"
+    searchable: true
+    display_mode: inline_badge
+    status: active
+
+  - tag_name: lore.media_type
+    namespace: lore
+    display_name_cn: 情报图规范分类
+    description_cn: 情报图实测中文规范分类（战役态势图/地图地理图/军事编制图/机制图示/其他）
+    value_type: string
+    ui_priority: 61
+    default_value_json: "null"
+    searchable: true
+    display_mode: filter_facet
+    status: active
+    allowed_values: ["战役态势图", "地图地理图", "军事编制图", "机制图示", "其他"]
+    disclosure_required: true
+    llm_handling_rule: "引述情报图视觉解析摘要时必须说明其属于图像解说条目且需遵循信源权威等级约束。"
+
+  - tag_name: core.story_year_source
+    namespace: core
+    display_name_cn: 年份标注来源
+    description_cn: 剧情年份归属来源（official 官方明确年表 / m3_llm_inferred M3显式线索推断）
+    value_type: string
+    ui_priority: 68
+    default_value_json: '"official"'
+    searchable: true
+    display_mode: filter_facet
+    status: active
+    allowed_values: ["official", "m3_llm_inferred"]
+    disclosure_required: true
+    llm_handling_rule: "当值为 m3_llm_inferred 时须披露该年份系基于正文明示线索自动推断，正式断代应以官方年表为准。"
+
+  - tag_name: lore.voice_category
+    namespace: lore
+    display_name_cn: 语音大类标签
+    description_cn: 人形语音档案聚合后的语义类别（战斗/日常/誓约/系统提示等）
+    value_type: string
+    ui_priority: 58
+    default_value_json: "null"
+    searchable: true
+    display_mode: filter_facet
+    status: active
+
+  - tag_name: lore.cg_refs
+    namespace: lore
+    display_name_cn: 剧情CG指针
+    description_cn: 切片内携带的剧情 CG 图像资源指针列表
+    value_type: json
+    ui_priority: 55
+    default_value_json: "[]"
+    searchable: false
+    display_mode: internal_only
+    status: active
+
+  - tag_name: lore.entity_ids
+    namespace: lore
+    display_name_cn: 关联实体列表
+    description_cn: 切片内解析并归一化后的实体 ID 列表
+    value_type: json
+    ui_priority: 54
+    default_value_json: "[]"
+    searchable: false
+    display_mode: internal_only
+    status: active
+
+  - tag_name: ext.tg.plagiarism_dispute
+    namespace: ext
+    display_name_cn: 时间线争议来源
+    description_cn: 贴吧时间线图等外部考证参考存在版权或抄袭争议的标注
+    value_type: bool
+    ui_priority: 80
+    default_value_json: "false"
+    searchable: true
+    display_mode: inline_badge
+    status: active
+    disclosure_required: true
+    llm_handling_rule: "若此标记为 true，仅作时间线定位辅助提示，严禁将外部争议时间线表述当作官方直接设定定论并必须向用户披露。"

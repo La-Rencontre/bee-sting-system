@@ -1,0 +1,10 @@
+{
+  "nga.178.com": {
+    "ngaPassportUid": "REPLACE_WITH_YOUR_UID",
+    "ngaPassportCid": "REPLACE_WITH_YOUR_CID"
+  },
+  "bbs.nga.cn": {
+    "ngaPassportUid": "REPLACE_WITH_YOUR_UID",
+    "ngaPassportCid": "REPLACE_WITH_YOUR_CID"
+  }
+}

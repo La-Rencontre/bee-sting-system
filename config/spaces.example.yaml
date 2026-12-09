@@ -1,0 +1,37 @@
+schema_version: "1.0"
+description: "路线 A 多空间卡带挂载与本机推理边车模板（复制为 config/spaces.yaml 后按需增删私有空间）"
+
+embedders:
+  static_4b:
+    provider: "openai_compatible"
+    base_url: "http://127.0.0.1:18081/v1"
+    model_id: "Qwen3-Embedding-4B"
+    mrl_dim: 1024
+    dtype: "float16"
+    normalize: true
+    timeout_sec: 15.0
+
+reranker:
+  primary_model: "Qwen3-Reranker-4B"
+  fallback_model: "Qwen3-Reranker-0.6B"
+  provider: "llama_cpp_qwen3_logprob"
+  base_url: "http://127.0.0.1:18082"
+  timeout_sec: 25.0
+
+spaces:
+  official_canon:
+    display_name: "官方正史静态卡带"
+    path: "cartridges/official_canon"
+    access_mode: "read_only"
+    enabled: true
+    embedder_profile: "static_4b"
+    fallback_mode: "fts_and_hipporag"
+    default_canon_tier: 10
+  private_notes:
+    display_name: "私有动态考据笔记空间"
+    path: "cartridges/private_notes"
+    access_mode: "readwrite"
+    enabled: true
+    embedder_profile: "dynamic_0_6b"
+    fallback_mode: "fts_only"
+    default_canon_tier: 50

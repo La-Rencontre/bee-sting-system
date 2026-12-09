@@ -1,5 +1,7 @@
 # bee-sting-system (蜂针系统)
 
+**语言 / Language**: **简体中文** | [English](README.en.md)
+
 ### 少女前线系列 AI 剧情考据助手 | Girls' Frontline Franchise AI Lore & Story Research Assistant
 
 > **“蜂针”（Bienenstich / Bee Sting）**——原为《少女前线》中前东德国家安全局（Stasi / 史塔西）情报系统代号。

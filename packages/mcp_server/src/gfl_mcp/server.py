@@ -7,7 +7,6 @@ import contextlib
 import hashlib
 import io
 import json
-import os
 import sqlite3
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -19,16 +18,19 @@ from PIL import Image as PILImage
 
 from gfl_engine import MultiSpaceEngine
 from gfl_engine.space_registry import resolve_space_ledger_path
+from gfl_mcp.paths import (
+    resolve_ledger_db_path,
+    resolve_project_root,
+    resolve_spaces_config_path,
+    resolve_staging_db_path,
+)
 from gfl_mcp.proposals import preview_ingest_mutation as _preview_ingest_impl
 from gfl_mcp.proposals import propose_mutation as _propose_mutation_impl
 from gfl_mcp.web_fetcher import WebPageSessionManager
 
 
 def _resolve_repo_root() -> Path:
-    env_root = os.environ.get("GFL_PROJECT_ROOT", "").strip()
-    if env_root:
-        return Path(env_root).expanduser().resolve()
-    return Path(__file__).resolve().parents[4]
+    return resolve_project_root()
 
 
 REPO_ROOT = _resolve_repo_root()
@@ -52,24 +54,12 @@ CREATE TABLE IF NOT EXISTS mutation_proposals (
 
 
 def _resolve_paths() -> tuple[Path, Path, Path]:
-    env_spaces = os.environ.get("GFL_SPACES_CONFIG", "").strip()
-    if env_spaces:
-        spaces_cfg = Path(env_spaces)
-    else:
-        spaces_cfg = REPO_ROOT / "config" / "spaces.yaml"
-        if not spaces_cfg.exists():
-            example_cfg = REPO_ROOT / "config" / "spaces.example.yaml"
-            if example_cfg.exists():
-                spaces_cfg = example_cfg
-    staging_db = Path(os.environ.get("GFL_STAGING_DB") or (REPO_ROOT / "data" / "staging.db"))
-    ledger_override = os.environ.get("GFL_LEDGER_DB")
-    if ledger_override:
-        ledger_db = Path(ledger_override)
-    else:
-        ledger_db = REPO_ROOT / "cartridges" / "official_canon" / "ledger.db"
-        if not ledger_db.exists():
-            ledger_db = REPO_ROOT / "data" / "ledger.db"
-    return spaces_cfg, staging_db, ledger_db
+    root = _resolve_repo_root()
+    return (
+        resolve_spaces_config_path(repo_root=root),
+        resolve_staging_db_path(repo_root=root),
+        resolve_ledger_db_path(repo_root=root),
+    )
 
 
 def create_mcp_server(
@@ -164,8 +154,10 @@ def create_mcp_server(
             year_max=year_max,
             limit=limit,
         )
+        res_out = dict(res)
+        res_out["staging_db_path"] = str(st_path.resolve())
         return {
-            "payload": res,
+            "payload": res_out,
             "bonus_signals": {
                 "axis": axis,
                 "item_count": len(res.get("items") or []),
@@ -343,8 +335,10 @@ def create_mcp_server(
             spaces_config_path=cfg_path,
             force=force,
         )
+        res_out = dict(res)
+        res_out["staging_db_path"] = str(st_path.resolve())
         return {
-            "payload": res,
+            "payload": res_out,
             "bonus_signals": {
                 "next_step": "需由人类运行 gfl-admin review 终审后方可生效",
                 "staging_only": True,
@@ -370,8 +364,10 @@ def create_mcp_server(
             repo_root=repo_root,
             spaces_config=cfg_path,
         )
+        res_out = dict(res)
+        res_out["staging_db_path"] = str(st_path.resolve())
         return {
-            "payload": res,
+            "payload": res_out,
             "bonus_signals": {
                 "staging_only": False,
                 "read_only_preview": True,
@@ -528,8 +524,10 @@ def create_mcp_server(
         )
         items = res.get("items") or []
         avail_cnt = sum(1 for it in items if it.get("file_available"))
+        res_out = dict(res)
+        res_out["staging_db_path"] = str(st_path.resolve())
         return {
-            "payload": res,
+            "payload": res_out,
             "bonus_signals": {
                 "count": res.get("count", len(items)),
                 "total_matched": res.get("total_matched", len(items)),

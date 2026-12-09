@@ -20,6 +20,13 @@ from rich.table import Table
 from gfl_engine.space_registry import resolve_space_ledger_path
 from gfl_engine.sqlite_uri import to_readonly_sqlite_uri
 from gfl_mcp import __version__
+from gfl_mcp.paths import (
+    resolve_index_p1_db_path,
+    resolve_ledger_db_path,
+    resolve_project_root,
+    resolve_spaces_config_path,
+    resolve_staging_db_path,
+)
 from gfl_mcp.proposals import (
     ELMO_REVIEW_OP,
     _audit_ingest_op,
@@ -268,9 +275,12 @@ def _ensure_private_space_lazy(space_dir: Path, *, space_id: str = "private_note
 def _resolve_private_paths(
     private_ledger_db_path: Path | None,
     private_index_p1_db_path: Path | None,
+    *,
+    repo_root: Path | None = None,
 ) -> tuple[Path, Path]:
     if private_ledger_db_path is None:
-        default_dir = Path("cartridges/private_notes")
+        root = repo_root if repo_root is not None else resolve_project_root()
+        default_dir = root / "cartridges" / "private_notes"
         p_ledger = resolve_space_ledger_path(default_dir)
         p_index = private_index_p1_db_path or (p_ledger.parent / "index_p1.db")
         if not p_ledger.exists():
@@ -600,7 +610,9 @@ def approve_proposal(
 
         # 1) 旁挂悬案观察簿与动态考据转正：严禁写入官方主底账，固定落盘私有动态空间
         if op_type == "UPSERT_OPEN_CASE":
-            p_ledger, _ = _resolve_private_paths(private_ledger_db_path, private_index_p1_db_path)
+            p_ledger, _ = _resolve_private_paths(
+                private_ledger_db_path, private_index_p1_db_path, repo_root=repo_root
+            )
             anchor_refs = list(payload.get("anchor_refs") or [])
             if _contains_chunk_id_ref(anchor_refs) or "chunk_id" in payload:
                 raise ValueError("UPSERT_OPEN_CASE 严禁保存 chunk_id")
@@ -656,7 +668,9 @@ def approve_proposal(
             if tier < 30:
                 raise ValueError(f"PROMOTE_DYNAMIC_LORE 强制要求 canon_tier >= 30，收到 {tier}")
             p_ledger, p_index = _resolve_private_paths(
-                private_ledger_db_path, private_index_p1_db_path
+                private_ledger_db_path,
+                private_index_p1_db_path,
+                repo_root=repo_root,
             )
             note_id = str(payload["note_id"])
             title_cn = str(payload["title_cn"])
@@ -765,7 +779,9 @@ def approve_proposal(
 
         elif op_type in {"ADD_TAG_ASSERTION", "REGISTER_TAG"} and "private" in str(target_store):
             p_ledger, p_index = _resolve_private_paths(
-                private_ledger_db_path, private_index_p1_db_path
+                private_ledger_db_path,
+                private_index_p1_db_path,
+                repo_root=repo_root,
             )
             with contextlib.closing(sqlite3.connect(str(p_ledger))) as pconn:
                 if op_type == "ADD_TAG_ASSERTION":
@@ -1042,13 +1058,17 @@ def status() -> None:
 
 @app.command("list")
 def cli_list(
-    staging: Annotated[Path, typer.Option("--staging", help="staging.db 路径")] = Path(
-        "data/staging.db"
-    ),
+    staging: Annotated[
+        Path | None,
+        typer.Option("--staging", help="staging.db 路径（默认按 GFL_STAGING_DB / 项目根解析）"),
+    ] = None,
     all_items: Annotated[bool, typer.Option("--all", help="显示全部状态提案")] = False,
 ) -> None:
     """以 Rich 表格列出待审或全部变更提案。"""
-    items = list_proposals(staging, review_status=None if all_items else "pending")
+    resolved_staging = resolve_staging_db_path(staging)
+    suffix = "" if resolved_staging.exists() else " (文件尚未创建，按空队列处理)"
+    _console.print(f"[dim]staging.db: {resolved_staging}{suffix}[/dim]", soft_wrap=True)
+    items = list_proposals(resolved_staging, review_status=None if all_items else "pending")
     table = Table(title=f"staging.db 变更提案清单 ({len(items)} 条)")
     table.add_column("ID", justify="right", style="cyan")
     table.add_column("Op", style="magenta")
@@ -1068,15 +1088,18 @@ def cli_list(
 
 @app.command("review")
 def cli_review(
-    staging: Annotated[Path, typer.Option("--staging", help="staging.db 路径")] = Path(
-        "data/staging.db"
-    ),
-    ledger: Annotated[Path, typer.Option("--ledger", help="ledger.db 路径")] = Path(
-        "data/ledger.db"
-    ),
-    index_p1: Annotated[Path, typer.Option("--index-p1", help="派生 index_p1.db 路径")] = Path(
-        "data/derived/index_p1.db"
-    ),
+    staging: Annotated[
+        Path | None,
+        typer.Option("--staging", help="staging.db 路径（默认按 GFL_STAGING_DB / 项目根解析）"),
+    ] = None,
+    ledger: Annotated[
+        Path | None,
+        typer.Option("--ledger", help="ledger.db 路径（默认按 GFL_LEDGER_DB / 项目根解析）"),
+    ] = None,
+    index_p1: Annotated[
+        Path | None,
+        typer.Option("--index-p1", help="派生 index_p1.db 路径（默认按项目根解析）"),
+    ] = None,
     allow_official_canon: Annotated[
         bool, typer.Option("--allow-official-canon", help="允许文档级提案写入 official_canon")
     ] = False,
@@ -1088,14 +1111,21 @@ def cli_review(
     ] = False,
 ) -> None:
     """交互式逐条审阅 pending 提案：a 批准 / e 微调批准 / r 驳回 / s 跳过。"""
-    items = list_proposals(staging, review_status="pending")
+    root = resolve_project_root()
+    resolved_staging = resolve_staging_db_path(staging, repo_root=root)
+    resolved_ledger = resolve_ledger_db_path(ledger, repo_root=root)
+    resolved_index = resolve_index_p1_db_path(index_p1, repo_root=root)
+    resolved_spaces = resolve_spaces_config_path(repo_root=root)
+    suffix = "" if resolved_staging.exists() else " (文件尚未创建，按空队列处理)"
+    _console.print(f"[dim]staging.db: {resolved_staging}{suffix}[/dim]", soft_wrap=True)
+    items = list_proposals(resolved_staging, review_status="pending")
     if not items:
         _console.print("[green]当前没有待审提案。[/green]")
         return
 
     for item in items:
         pid = item["proposal_id"]
-        with contextlib.closing(sqlite3.connect(str(staging))) as chk_conn:
+        with contextlib.closing(sqlite3.connect(str(resolved_staging))) as chk_conn:
             cur_st = chk_conn.execute(
                 "SELECT review_status FROM mutation_proposals WHERE proposal_id = ?",
                 (pid,),
@@ -1117,12 +1147,14 @@ def cli_review(
         if c == "a":
             res = approve_proposal(
                 pid,
-                staging_db_path=staging,
-                ledger_db_path=ledger,
-                index_p1_db_path=index_p1,
+                staging_db_path=resolved_staging,
+                ledger_db_path=resolved_ledger,
+                index_p1_db_path=resolved_index,
                 allow_official_canon=allow_official_canon,
                 force_override=force_override,
                 skip_embed=skip_embed,
+                repo_root=root,
+                spaces_config_path=resolved_spaces,
             )
             _console.print(f"[green]已批准 #{pid}: {res}[/green]")
             if res.get("noop_unchanged") or (res.get("m3") or {}).get("status") == "NOOP_UNCHANGED":
@@ -1136,13 +1168,15 @@ def cli_review(
             edited = json.loads(raw_json)
             res = approve_proposal(
                 pid,
-                staging_db_path=staging,
-                ledger_db_path=ledger,
-                index_p1_db_path=index_p1,
+                staging_db_path=resolved_staging,
+                ledger_db_path=resolved_ledger,
+                index_p1_db_path=resolved_index,
                 edited_payload=edited,
                 allow_official_canon=allow_official_canon,
                 force_override=force_override,
                 skip_embed=skip_embed,
+                repo_root=root,
+                spaces_config_path=resolved_spaces,
             )
             _console.print(f"[green]已微调批准 #{pid}: {res}[/green]")
             if res.get("noop_unchanged") or (res.get("m3") or {}).get("status") == "NOOP_UNCHANGED":
@@ -1153,7 +1187,7 @@ def cli_review(
                 )
         elif c == "r":
             reason = typer.prompt("请输入驳回理由", default="事实核验未通过")
-            reject_proposal(pid, reason, staging_db_path=staging)
+            reject_proposal(pid, reason, staging_db_path=resolved_staging)
             _console.print(f"[yellow]已驳回 #{pid}[/yellow]")
         else:
             _console.print(f"跳过 #{pid}")

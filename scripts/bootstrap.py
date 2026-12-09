@@ -1,9 +1,9 @@
 """跨平台一键部署与体检脚本（支持 uv sync 前通过 --no-project --with 独立运行）。
 
 示例：
-    uv run --no-project --with httpx --with zstandard python scripts/bootstrap.py data --repo O/R
-    uv run --no-project --with huggingface-hub python scripts/bootstrap.py models --mirror
-    uv run python scripts/bootstrap.py deps
+    uv run --no-project --with zstandard python scripts/bootstrap.py data
+    uv run --no-project --with huggingface_hub python scripts/bootstrap.py models --mirror
+    uv run --no-project python scripts/bootstrap.py deps
     uv run python scripts/bootstrap.py doctor
 """
 
@@ -19,10 +19,14 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_RELEASE_REPO = "La-Rencontre/bee-sting-system"
+DEFAULT_USER_AGENT = "bee-sting-system-bootstrap/1.0"
 
 CORE_ASSET_NAME = "official_canon_core.tar.zst"
 MEDIA_ASSET_NAME = "official_canon_media.tar.zst"
@@ -117,22 +121,45 @@ def apply_gh_proxy(url: str, gh_proxy: str | None) -> str:
     return f"{prefix.rstrip('/')}/{url.lstrip('/')}"
 
 
-def _download_with_progress(url: str, dest_path: Path, *, gh_proxy: str | None = None) -> None:
-    import httpx
+def build_release_download_url(repo: str, tag: str, filename: str) -> str:
+    """构造 GitHub Release 资产直链（不经过 api.github.com，规避未认证限流）。"""
+    clean_repo = repo.strip().strip("/")
+    clean_tag = tag.strip()
+    clean_file = filename.strip().lstrip("/")
+    if not clean_tag or clean_tag == "latest":
+        return f"https://github.com/{clean_repo}/releases/latest/download/{clean_file}"
+    return f"https://github.com/{clean_repo}/releases/download/{clean_tag}/{clean_file}"
 
+
+def _build_http_request(url: str) -> urllib.request.Request:
+    headers = {"User-Agent": DEFAULT_USER_AGENT}
+    token = (os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or "").strip()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return urllib.request.Request(url, headers=headers)
+
+
+def _fetch_text_stdlib(url: str, *, gh_proxy: str | None = None) -> str:
+    final_url = apply_gh_proxy(url, gh_proxy)
+    req = _build_http_request(final_url)
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return resp.read().decode("utf-8")
+
+
+def _download_with_progress(url: str, dest_path: Path, *, gh_proxy: str | None = None) -> None:
     final_url = apply_gh_proxy(url, gh_proxy)
     dest_path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = dest_path.with_suffix(dest_path.suffix + ".part")
     print(f"[download] {final_url} -> {dest_path}")
-    with (
-        httpx.Client(follow_redirects=True, timeout=httpx.Timeout(60.0, connect=15.0)) as client,
-        client.stream("GET", final_url) as resp,
-    ):
-        resp.raise_for_status()
+    req = _build_http_request(final_url)
+    with urllib.request.urlopen(req, timeout=60) as resp:
         total = int(resp.headers.get("Content-Length") or 0)
         written = 0
         with tmp_path.open("wb") as out:
-            for chunk in resp.iter_bytes(chunk_size=1024 * 1024):
+            while True:
+                chunk = resp.read(1024 * 1024)
+                if not chunk:
+                    break
                 out.write(chunk)
                 written += len(chunk)
                 if total > 0:
@@ -148,10 +175,10 @@ def _download_with_progress(url: str, dest_path: Path, *, gh_proxy: str | None =
 
 
 def cmd_data(args: argparse.Namespace) -> int:
-    """下载并校验官方卡带压缩包，安全解压至 cartridges/。"""
-    import httpx
-
-    repo = (args.repo or os.environ.get("GFL_RELEASE_REPO", "")).strip()
+    """通过 GitHub Release 直链下载并校验官方卡带压缩包，安全解压至 cartridges/。"""
+    repo = (
+        args.repo or os.environ.get("GFL_RELEASE_REPO", "") or DEFAULT_RELEASE_REPO
+    ).strip()
     if not repo or "/" not in repo:
         print(
             "[error] 请通过 --repo <owner/repo> 或环境变量 GFL_RELEASE_REPO 指定 GitHub 仓库。",
@@ -160,34 +187,20 @@ def cmd_data(args: argparse.Namespace) -> int:
         return 2
 
     tag = args.tag.strip()
-    api_url = (
-        f"https://api.github.com/repos/{repo}/releases/latest"
-        if tag == "latest"
-        else f"https://api.github.com/repos/{repo}/releases/tags/{tag}"
-    )
-    print(f"[release] 查询 {api_url}")
-    with httpx.Client(follow_redirects=True, timeout=30.0) as client:
-        resp = client.get(api_url, headers={"Accept": "application/vnd.github+json"})
-        resp.raise_for_status()
-        release = resp.json()
-
-    assets = {a["name"]: a["browser_download_url"] for a in release.get("assets") or []}
     wanted = [CORE_ASSET_NAME]
     if not args.core_only:
         wanted.append(MEDIA_ASSET_NAME)
 
-    missing = [name for name in wanted if name not in assets]
-    if missing:
-        print(f"[error] Release 中缺少资产: {missing}", file=sys.stderr)
-        return 1
-
+    sums_url = build_release_download_url(repo, tag, SUMS_ASSET_NAME)
+    print(f"[release] 拉取校验清单: {apply_gh_proxy(sums_url, args.gh_proxy)}")
     sums: dict[str, str] = {}
-    if SUMS_ASSET_NAME in assets:
-        sums_url = apply_gh_proxy(assets[SUMS_ASSET_NAME], args.gh_proxy)
-        with httpx.Client(follow_redirects=True, timeout=30.0) as client:
-            sresp = client.get(sums_url)
-            sresp.raise_for_status()
-            sums = parse_sha256sums(sresp.text)
+    try:
+        sums = parse_sha256sums(_fetch_text_stdlib(sums_url, gh_proxy=args.gh_proxy))
+    except urllib.error.HTTPError as exc:
+        if exc.code != 404:
+            print(f"[error] 拉取 {SUMS_ASSET_NAME} 失败: HTTP {exc.code}", file=sys.stderr)
+            return 1
+        print(f"[warn] 未找到 {SUMS_ASSET_NAME} (HTTP 404)，将跳过 SHA-256 校验。")
 
     cartridges_dir = REPO_ROOT / "cartridges"
     dl_dir = cartridges_dir / "_downloads"
@@ -199,7 +212,8 @@ def cmd_data(args: argparse.Namespace) -> int:
         if expected and verify_sha256(archive_path, expected):
             print(f"[skip] {name} 已存在且 SHA-256 校验通过。")
         else:
-            _download_with_progress(assets[name], archive_path, gh_proxy=args.gh_proxy)
+            asset_url = build_release_download_url(repo, tag, name)
+            _download_with_progress(asset_url, archive_path, gh_proxy=args.gh_proxy)
             if expected and not verify_sha256(archive_path, expected):
                 print(f"[error] {name} SHA-256 校验失败！", file=sys.stderr)
                 return 1

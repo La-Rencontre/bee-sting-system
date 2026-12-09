@@ -72,10 +72,10 @@ Bash
 
 ```
 # 全量下载核心底账 + 媒体图片包
-uv run --no-project --with zstandard python scripts/bootstrap.py data --repo your-username/bee-sting-system
+uv run --no-project --with zstandard python scripts/bootstrap.py data --repo La-Rencontre/bee-sting-system
 
 # （可选）若硬盘紧张，可添加 --core-only 仅下载纯文本底账（约 612MB，不含图片）
-# uv run --no-project --with zstandard python scripts/bootstrap.py data --repo your-username/bee-sting-system --core-only
+# uv run --no-project --with zstandard python scripts/bootstrap.py data --repo La-Rencontre/bee-sting-system --core-only
 ```
 
 #### 步骤三：一键下载本地 4B 边车模型权重

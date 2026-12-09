@@ -18,29 +18,29 @@
 
 ## 目录
 
-- [第一部分：面向普通用户（安装与使用指南）](https://www.google.com/search?q=%23%E7%AC%AC%E4%B8%80%E9%83%A8%E5%88%86%E9%9D%A2%E5%90%91%E6%99%AE%E9%80%9A%E7%94%A8%E6%88%B7%E5%AE%89%E8%A3%85%E4%B8%8E%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97)
+- [第一部分：面向普通用户（安装与使用指南）](#第一部分面向普通用户安装与使用指南)
     
-    - [1. 快速开始（5步开箱即用）](https://www.google.com/search?q=%231-%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B5%E6%AD%A5%E5%BC%80%E7%AE%B1%E5%8D%B3%E7%94%A8)
+    - [1. 快速开始（5步开箱即用）](#1-快速开始5步开箱即用)
         
-    - [2. 核心功能亮点](https://www.google.com/search?q=%232-%E6%A0%B8%E5%BF%83%E5%8A%9F%E8%83%BD%E4%BA%AE%E7%82%B9)
+    - [2. 核心功能亮点](#2-核心功能亮点)
         
-    - [3. FAQ / 常见问题解答](https://www.google.com/search?q=%233-faq--%E5%B8%B8%E8%A7%81%E9%97%AE%E9%A2%98%E8%A7%A3%E7%AD%94)
+    - [3. FAQ / 常见问题解答](#3-faq--常见问题解答)
         
-- [第二部分：面向开发者（架构设计与核心机制）](https://www.google.com/search?q=%23%E7%AC%AC%E4%BA%8C%E9%83%A8%E5%88%86%E9%9D%A2%E5%90%91%E5%BC%80%E5%8F%91%E8%80%85%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1%E4%B8%8E%E6%A0%B8%E5%BF%83%E6%9C%BA%E5%88%B6)
+- [第二部分：面向开发者（架构设计与核心机制）](#第二部分面向开发者架构设计与核心机制)
     
-    - [1. 架构总览与纵向四层控制链](https://www.google.com/search?q=%231-%E6%9E%B6%E6%9E%84%E6%80%BB%E8%A7%88%E4%B8%8E%E7%BA%B5%E5%90%91%E5%9B%9B%E5%B1%82%E6%8E%A7%E5%88%B6%E9%93%BE)
+    - [1. 架构总览与纵向四层控制链](#1-架构总览与纵向四层控制链)
         
-    - [2. 横向五类数据资产与信源分级](https://www.google.com/search?q=%232-%E6%A8%AA%E5%90%91%E4%BA%94%E7%B1%BB%E6%95%B0%E6%8D%AE%E8%B5%84%E4%BA%A7%E4%B8%8E%E4%BF%A1%E6%BA%90%E5%88%86%E7%BA%A7)
+    - [2. 横向五类数据资产与信源分级](#2-横向五类数据资产与信源分级)
         
-    - [3. 核心机制深度拆解](https://www.google.com/search?q=%233-%E6%A0%B8%E5%BF%83%E6%9C%BA%E5%88%B6%E6%B7%B1%E5%BA%A6%E6%8B%86%E8%A7%A3)
+    - [3. 核心机制深度拆解](#3-核心机制深度拆解)
         
-    - [4. 项目目录结构](https://www.google.com/search?q=%234-%E9%A1%B9%E7%9B%AE%E7%9B%AE%E5%BD%95%E7%BB%93%E6%9E%84)
+    - [4. 项目目录结构](#4-项目目录结构)
         
-    - [5. 数据编译与入库管线](https://www.google.com/search?q=%235-%E6%95%B0%E6%8D%AE%E7%BC%96%E8%AF%91%E4%B8%8E%E5%85%A5%E5%BA%93%E7%AE%A1%E7%BA%BF)
+    - [5. 数据编译与入库管线](#5-数据编译与入库管线)
         
-- [第三部分：致谢清单](https://www.google.com/search?q=%23%E7%AC%AC%E4%B8%89%E9%83%A8%E5%88%86%E8%87%B4%E8%B0%A2%E6%B8%85%E5%8D%95)
+- [第三部分：致谢清单](#第三部分致谢清单)
     
-- [第四部分：版权与同人免责声明](https://www.google.com/search?q=%23%E7%AC%AC%E5%9B%9B%E9%83%A8%E5%88%86%E7%89%88%E6%9D%83%E4%B8%8E%E5%90%8C%E4%BA%BA%E5%85%8D%E8%B4%A3%E5%A3%B0%E6%98%8E)
+- [第四部分：版权与同人免责声明](#第四部分版权与同人免责声明)
     
 
 ## 第一部分：面向普通用户（安装与使用指南）
@@ -436,7 +436,7 @@ SQLite 倒排 & 编年史     LanceDB 4B 密集向量      NetworkX 知识图谱
 
 ### 1. 软件许可证
 
-本项目软件代码、索引算法、MCP 服务端及工具链采用 **[MIT License](https://www.google.com/search?q=LICENSE)** 开源。
+本项目软件代码、索引算法、MCP 服务端及工具链采用 **[MIT License](LICENSE)** 开源。
 
 ### 2. 著作权与免责声明
 

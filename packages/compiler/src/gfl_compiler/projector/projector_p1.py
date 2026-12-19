@@ -51,7 +51,10 @@ CREATE TABLE IF NOT EXISTS tag_registry (
     searchable INTEGER NOT NULL DEFAULT 1,
     display_mode TEXT NOT NULL DEFAULT 'inline_badge',
     deprecated_alias TEXT,
-    status TEXT NOT NULL DEFAULT 'active'
+    status TEXT NOT NULL DEFAULT 'active',
+    llm_handling_rule TEXT NOT NULL DEFAULT '',
+    disclosure_required INTEGER NOT NULL DEFAULT 0,
+    allowed_values_json TEXT NOT NULL DEFAULT '[]'
 );
 
 CREATE TABLE IF NOT EXISTS chunks (
@@ -504,7 +507,18 @@ def _sync_tag_registry_to_index(
     idx_conn: sqlite3.Connection,
     tag_registry_path: Path | None,
 ) -> str:
-    """将统一语义契约同步至 index_p1.db.tag_registry，返回 registry 版本号。"""
+    """将统一语义契约（完整 14 列）同步至 index_p1.db.tag_registry，返回 registry 版本号。"""
+    idx_cols = {
+        str(r[1]) for r in idx_conn.execute("PRAGMA table_info(tag_registry)").fetchall()
+    }
+    for col_name, col_decl in (
+        ("llm_handling_rule", "TEXT NOT NULL DEFAULT ''"),
+        ("disclosure_required", "INTEGER NOT NULL DEFAULT 0"),
+        ("allowed_values_json", "TEXT NOT NULL DEFAULT '[]'"),
+    ):
+        if idx_cols and col_name not in idx_cols:
+            idx_conn.execute(f"ALTER TABLE tag_registry ADD COLUMN {col_name} {col_decl}")
+
     rows: list[tuple[Any, ...]] = []
     version = "2.0"
     has_reg = (
@@ -514,19 +528,46 @@ def _sync_tag_registry_to_index(
         is not None
     )
     if has_reg:
-        rows = ledger_conn.execute(
-            """
-            SELECT tag_name, namespace, display_name_cn, description_cn,
-                   value_type, ui_priority, default_value_json,
-                   searchable, display_mode, deprecated_alias, status
-            FROM tag_registry
-            """
-        ).fetchall()
+        lcols = {
+            str(r[1]) for r in ledger_conn.execute("PRAGMA table_info(tag_registry)").fetchall()
+        }
+        has_gov = {
+            "llm_handling_rule",
+            "disclosure_required",
+            "allowed_values_json",
+        }.issubset(lcols)
+        if has_gov:
+            rows = ledger_conn.execute(
+                """
+                SELECT tag_name, namespace, display_name_cn, description_cn,
+                       value_type, ui_priority, default_value_json,
+                       searchable, display_mode, deprecated_alias, status,
+                       llm_handling_rule, disclosure_required, allowed_values_json
+                FROM tag_registry
+                """
+            ).fetchall()
+        else:
+            raw_rows = ledger_conn.execute(
+                """
+                SELECT tag_name, namespace, display_name_cn, description_cn,
+                       value_type, ui_priority, default_value_json,
+                       searchable, display_mode, deprecated_alias, status
+                FROM tag_registry
+                """
+            ).fetchall()
+            rows = [(*r, "", 0, "[]") for r in raw_rows]
     if not rows and tag_registry_path and tag_registry_path.exists():
         payload = yaml.safe_load(tag_registry_path.read_text(encoding="utf-8")) or {}
         version = str(payload.get("schema_version") or "2.0")
         for item in payload.get("tags") or []:
             tname = str(item["tag_name"])
+            raw_av = item.get("allowed_values_json")
+            if isinstance(raw_av, str) and raw_av.strip():
+                av_json = raw_av
+            elif isinstance(item.get("allowed_values"), list):
+                av_json = json.dumps(item["allowed_values"], ensure_ascii=False)
+            else:
+                av_json = "[]"
             rows.append(
                 (
                     tname,
@@ -540,6 +581,9 @@ def _sync_tag_registry_to_index(
                     str(item.get("display_mode") or "inline_badge"),
                     item.get("deprecated_alias"),
                     str(item.get("status") or "active"),
+                    str(item.get("llm_handling_rule") or ""),
+                    1 if item.get("disclosure_required", False) else 0,
+                    av_json,
                 )
             )
     if rows:
@@ -548,8 +592,9 @@ def _sync_tag_registry_to_index(
             INSERT OR REPLACE INTO tag_registry (
                 tag_name, namespace, display_name_cn, description_cn,
                 value_type, ui_priority, default_value_json,
-                searchable, display_mode, deprecated_alias, status
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                searchable, display_mode, deprecated_alias, status,
+                llm_handling_rule, disclosure_required, allowed_values_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             rows,
         )
@@ -714,10 +759,25 @@ def project_index_p1(
         for r in ledger_conn.execute(
             """
             SELECT doc_id, work, doc_type, title_cn, canon_tier, lang_primary,
-                   status, superseded_by, is_primary_in_family, canonical_cluster_id
+                   status, superseded_by, is_primary_in_family, canonical_cluster_id, meta_json
             FROM documents
             """
         ).fetchall():
+            try:
+                m_obj = json.loads(r[10] or "{}") if r[10] else {}
+            except json.JSONDecodeError:
+                m_obj = {}
+            if not isinstance(m_obj, dict):
+                m_obj = {}
+            ord_key = (1, 0.0)
+            for k_ord in ("display_order", "order", "catalog_index"):
+                raw_o = m_obj.get(k_ord)
+                if raw_o is not None and str(raw_o).strip() != "":
+                    try:
+                        ord_key = (0, float(raw_o))
+                        break
+                    except (TypeError, ValueError):
+                        continue
             docs_meta[r[0]] = {
                 "doc_id": r[0],
                 "work": r[1],
@@ -729,6 +789,7 @@ def project_index_p1(
                 "superseded_by": r[7],
                 "is_primary_in_family": r[8],
                 "canonical_cluster_id": r[9],
+                "order_key": ord_key,
             }
 
         sections_list = ledger_conn.execute(
@@ -966,7 +1027,15 @@ def project_index_p1(
                 t_start: str | None = None
                 t_end: str | None = None
 
-                t_docs_sorted = sorted(t_docs, key=lambda d: (d["canon_tier"], d["doc_id"]))
+                t_docs_sorted = sorted(
+                    t_docs,
+                    key=lambda d: (
+                        d["canon_tier"],
+                        d["order_key"][0],
+                        d["order_key"][1],
+                        d["doc_id"],
+                    ),
+                )
                 for d_order, dm in enumerate(t_docs_sorted, 1):
                     did = dm["doc_id"]
                     d_spans = doc_chunk_span[did]

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import shutil
 import sqlite3
@@ -19,6 +20,7 @@ import pyarrow.parquet as pq
 from gfl_compiler.db.sqlite_store import compute_embed_hash, sha256_file, utc_now_iso
 from gfl_compiler.m3.telemetry import BudgetGuard, LiveStatusBoard
 from gfl_compiler.text_hygiene import normalize_cjk_ocr_spaces
+from gfl_engine.ingest.hash_contract import HASH_CONTRACT_VERSION
 
 
 def write_tree_nodes_lancedb(
@@ -119,20 +121,58 @@ def _dir_size_bytes(path: Path) -> int:
     return sum(p.stat().st_size for p in path.rglob("*") if p.is_file())
 
 
+def _checkpoint_sqlite_truncate(db_path: Path) -> None:
+    if not db_path.exists():
+        return
+    with contextlib.closing(sqlite3.connect(str(db_path))) as conn:
+        conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+        conn.execute("PRAGMA journal_mode = DELETE;")
+        conn.commit()
+    for suf in ("-wal", "-shm"):
+        side = Path(f"{db_path}{suf}")
+        if side.exists():
+            with contextlib.suppress(OSError):
+                side.unlink()
+
+
 def run_stage4(
     *,
     repo_root: Path,
     budget: BudgetGuard,
     board: LiveStatusBoard,
     stage3_result: dict[str, Any],
+    output_dir: Path | None = None,
+    ledger_path: Path | None = None,
+    index_path: Path | None = None,
+    enrich_path: Path | None = None,
+    workspace_vectors_lance: Path | None = None,
+    workspace_hipporag_dir: Path | None = None,
 ) -> dict[str, Any]:
-    """单进程轻量同步 enrichments 到 index_p1.db 并组装官方静态卡带 manifest.json。"""
+    """单向发布管线：data/ 工作态 WAL 截断后组装至目标目录，不冲掉既有媒体与 manifest 字段。"""
     board.reset_timer()
-    ledger_path = repo_root / "data" / "ledger.db"
-    index_path = repo_root / "data" / "derived" / "index_p1.db"
-    enrich_path = repo_root / "data" / "enrichments" / "enrichments.db"
+    ledger_path = Path(ledger_path) if ledger_path else (repo_root / "data" / "ledger.db")
+    index_path = (
+        Path(index_path) if index_path else (repo_root / "data" / "derived" / "index_p1.db")
+    )
+    enrich_path = (
+        Path(enrich_path)
+        if enrich_path
+        else (repo_root / "data" / "enrichments" / "enrichments.db")
+    )
+    ws_lance = (
+        Path(workspace_vectors_lance)
+        if workspace_vectors_lance
+        else (repo_root / "data" / "derived" / "vectors.lance")
+    )
+    ws_hip = (
+        Path(workspace_hipporag_dir)
+        if workspace_hipporag_dir
+        else (repo_root / "data" / "derived" / "hipporag")
+    )
     jieba_dict = repo_root / "config" / "jieba_gfl_dict.txt"
-    cartridge_dir = repo_root / "cartridges" / "official_canon"
+    cartridge_dir = (
+        Path(output_dir) if output_dir else (repo_root / "cartridges" / "official_canon")
+    )
     cartridge_dir.mkdir(parents=True, exist_ok=True)
 
     if jieba_dict.exists():
@@ -247,9 +287,51 @@ def run_stage4(
     finally:
         iconn.close()
 
-    # 2) 组装静态官方卡带目录（严禁本地运行高压缩比 zstd！）
+    # 2) WAL 截断清理后单向组装至目标输出目录（绝不删除既有 media/ 与 media_manifest.json）
+    _checkpoint_sqlite_truncate(ledger_path)
+    _checkpoint_sqlite_truncate(index_path)
     shutil.copy2(ledger_path, cartridge_dir / "ledger.db")
     shutil.copy2(index_path, cartridge_dir / "index_p1.db")
+
+    if ws_lance.is_dir() and ws_lance.resolve() != (cartridge_dir / "vectors.lance").resolve():
+        dst_lance = cartridge_dir / "vectors.lance"
+        staging_lance = cartridge_dir / "vectors.lance.__stage4__"
+        if staging_lance.exists():
+            shutil.rmtree(staging_lance)
+        shutil.copytree(ws_lance, staging_lance)
+        if dst_lance.exists():
+            shutil.rmtree(dst_lance)
+        staging_lance.rename(dst_lance)
+
+    # 若组装目录含 vectors.lance/chunks，回写统一版 embed_hash 到组装后的 index_p1.db
+    if (cartridge_dir / "vectors.lance").is_dir():
+        ldb_sync = lancedb.connect(str(cartridge_dir / "vectors.lance"))
+        tbls_sync = (
+            set(ldb_sync.list_tables().tables)
+            if hasattr(ldb_sync, "list_tables")
+            else set(ldb_sync.table_names())
+        )
+        if "chunks" in tbls_sync:
+            c_arr = ldb_sync.open_table("chunks").to_arrow()
+            if c_arr.num_rows > 0 and "embed_hash" in c_arr.column_names:
+                pairs = list(
+                    zip(
+                        c_arr.column("embed_hash").to_pylist(),
+                        c_arr.column("chunk_id").to_pylist(),
+                        strict=True,
+                    )
+                )
+                with contextlib.closing(sqlite3.connect(str(cartridge_dir / "index_p1.db"))) as ic:
+                    ic.executemany("UPDATE chunks SET embed_hash = ? WHERE chunk_id = ?", pairs)
+                    ic.commit()
+                _checkpoint_sqlite_truncate(cartridge_dir / "index_p1.db")
+
+    if ws_hip.is_dir() and ws_hip.resolve() != (cartridge_dir / "hipporag").resolve():
+        dst_hip = cartridge_dir / "hipporag"
+        dst_hip.mkdir(parents=True, exist_ok=True)
+        for hp in sorted(ws_hip.glob("*")):
+            if hp.is_file():
+                shutil.copy2(hp, dst_hip / hp.name)
 
     tree_pq = stage3_result.get("tree_nodes_parquet")
     tree_pq_path = (
@@ -260,14 +342,32 @@ def run_stage4(
     tree_nodes_count = 0
     if tree_pq_path.exists() and (cartridge_dir / "vectors.lance").exists():
         tree_nodes_count = write_tree_nodes_lancedb(cartridge_dir / "vectors.lance", tree_pq_path)
+    elif (cartridge_dir / "vectors.lance").exists():
+        ldb = lancedb.connect(str(cartridge_dir / "vectors.lance"))
+        tbls = (
+            set(ldb.list_tables().tables)
+            if hasattr(ldb, "list_tables")
+            else set(ldb.table_names())
+        )
+        if "tree_nodes" in tbls:
+            tree_nodes_count = int(ldb.open_table("tree_nodes").count_rows())
+
+    prev_mf: dict[str, Any] = {}
+    mf_path = cartridge_dir / "manifest.json"
+    if mf_path.is_file():
+        with contextlib.suppress(OSError, json.JSONDecodeError):
+            parsed = json.loads(mf_path.read_text(encoding="utf-8"))
+            if isinstance(parsed, dict):
+                prev_mf = parsed
 
     stage3_ready = (
         stage3_result.get("status") == "COMPLETED" and (cartridge_dir / "vectors.lance").exists()
     )
     files_meta: dict[str, Any] = {}
-    for fname in ("ledger.db", "index_p1.db"):
+    for fname in ("ledger.db", "index_p1.db", "media_manifest.json"):
         p = cartridge_dir / fname
-        files_meta[fname] = {"bytes": p.stat().st_size, "sha256": sha256_file(p)}
+        if p.is_file():
+            files_meta[fname] = {"bytes": p.stat().st_size, "sha256": sha256_file(p)}
 
     hip_dir = cartridge_dir / "hipporag"
     if hip_dir.exists():
@@ -279,9 +379,10 @@ def run_stage4(
                 }
 
     lance_bytes = _dir_size_bytes(cartridge_dir / "vectors.lance")
+    media_bytes = _dir_size_bytes(cartridge_dir / "media")
     total_uncompressed = _dir_size_bytes(cartridge_dir)
-    # 估算 zstd -19 压缩体积（SQLite/LanceDB/Parquet 平均约 0.42x，不运行本地 zstd 压测）
-    est_zstd_bytes = int(total_uncompressed * 0.42)
+    core_bytes = max(0, total_uncompressed - media_bytes)
+    est_zstd_bytes = int(core_bytes * 0.42)
 
     iconn_ro = sqlite3.connect(
         f"file:{(cartridge_dir / 'index_p1.db').resolve().as_posix()}?mode=ro", uri=True
@@ -289,10 +390,14 @@ def run_stage4(
     meta_kv = dict(iconn_ro.execute("SELECT key, value FROM db_meta").fetchall())
     iconn_ro.close()
 
-    manifest = {
+    manifest: dict[str, Any] = {
         "schema_version": meta_kv.get("schema_version", "2.0"),
+        "min_engine_version": str(prev_mf.get("min_engine_version") or "0.1.0"),
         "tag_registry_version": meta_kv.get("tag_registry_version", "2.0"),
-        "space_id": "official_canon",
+        "hash_contract_version": HASH_CONTRACT_VERSION,
+        "space_id": str(prev_mf.get("space_id") or "official_canon"),
+        "ledger_db": "ledger.db",
+        "index_p1_db": "index_p1.db",
         "built_at": utc_now_iso(),
         "embed_model_id": "Qwen/Qwen3-Embedding-4B",
         "embed_dim": 1024,
@@ -301,6 +406,8 @@ def run_stage4(
         "tree_nodes_vectors_ready": tree_nodes_count > 0,
         "tree_nodes_count": tree_nodes_count,
         "updated_chunks_synced": updated_chunks,
+        "core_bytes": core_bytes,
+        "media_bytes": media_bytes,
         "uncompressed_bytes": total_uncompressed,
         "uncompressed_mb": round(total_uncompressed / (1024 * 1024), 2),
         "estimated_zstd_bytes": est_zstd_bytes,
@@ -308,7 +415,20 @@ def run_stage4(
         "vectors_lance_bytes": lance_bytes,
         "files": files_meta,
     }
-    (cartridge_dir / "manifest.json").write_text(
+    for mkey in (
+        "media_manifest",
+        "media_manifest_sha256",
+        "elmo_media_count",
+        "media_pack_optional",
+    ):
+        if mkey in prev_mf:
+            manifest[mkey] = prev_mf[mkey]
+    mm_p = cartridge_dir / "media_manifest.json"
+    if mm_p.is_file():
+        manifest["media_manifest"] = mm_p.name
+        manifest["media_manifest_sha256"] = sha256_file(mm_p)
+        manifest.setdefault("media_pack_optional", True)
+    mf_path.write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )

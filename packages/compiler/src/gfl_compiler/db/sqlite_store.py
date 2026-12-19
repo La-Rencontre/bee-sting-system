@@ -283,10 +283,35 @@ def upsert_tag_assertion(
         conn.commit()
 
 
+def _ensure_tag_registry_14_cols(conn: sqlite3.Connection) -> None:
+    """兼容旧库：补齐 tag_registry 运行时反射治理三列。"""
+    cols = {str(r[1]) for r in conn.execute("PRAGMA table_info(tag_registry)").fetchall()}
+    if not cols:
+        return
+    for col_name, col_decl in (
+        ("llm_handling_rule", "TEXT NOT NULL DEFAULT ''"),
+        ("disclosure_required", "INTEGER NOT NULL DEFAULT 0"),
+        ("allowed_values_json", "TEXT NOT NULL DEFAULT '[]'"),
+    ):
+        if col_name not in cols:
+            conn.execute(f"ALTER TABLE tag_registry ADD COLUMN {col_name} {col_decl}")
+
+
+def _serialize_allowed_values(item: dict[str, Any]) -> str:
+    raw = item.get("allowed_values_json")
+    if isinstance(raw, str) and raw.strip():
+        return raw
+    vals = item.get("allowed_values")
+    if isinstance(vals, list):
+        return json.dumps(vals, ensure_ascii=False)
+    return "[]"
+
+
 def load_tag_registry(conn: sqlite3.Connection, registry_yaml_path: Path) -> int:
-    """将 config/tag_registry.yaml 的统一语义契约同步至 tag_registry 表。"""
+    """将 config/tag_registry.yaml 的完整 14 列语义契约同步至 tag_registry 表。"""
     if not registry_yaml_path.exists():
         return 0
+    _ensure_tag_registry_14_cols(conn)
     payload = yaml.safe_load(registry_yaml_path.read_text(encoding="utf-8")) or {}
     tags = payload.get("tags") or []
     schema_version = str(payload.get("schema_version") or "2.0")
@@ -298,8 +323,9 @@ def load_tag_registry(conn: sqlite3.Connection, registry_yaml_path: Path) -> int
             INSERT INTO tag_registry (
                 tag_name, namespace, display_name_cn, description_cn,
                 value_type, ui_priority, default_value_json,
-                searchable, display_mode, deprecated_alias, status
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                searchable, display_mode, deprecated_alias, status,
+                llm_handling_rule, disclosure_required, allowed_values_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(tag_name) DO UPDATE SET
                 namespace = excluded.namespace,
                 display_name_cn = excluded.display_name_cn,
@@ -310,7 +336,10 @@ def load_tag_registry(conn: sqlite3.Connection, registry_yaml_path: Path) -> int
                 searchable = excluded.searchable,
                 display_mode = excluded.display_mode,
                 deprecated_alias = excluded.deprecated_alias,
-                status = excluded.status
+                status = excluded.status,
+                llm_handling_rule = excluded.llm_handling_rule,
+                disclosure_required = excluded.disclosure_required,
+                allowed_values_json = excluded.allowed_values_json
             """,
             (
                 tag_name,
@@ -324,6 +353,9 @@ def load_tag_registry(conn: sqlite3.Connection, registry_yaml_path: Path) -> int
                 str(item.get("display_mode") or "inline_badge"),
                 item.get("deprecated_alias"),
                 str(item.get("status") or "active"),
+                str(item.get("llm_handling_rule") or ""),
+                1 if item.get("disclosure_required", False) else 0,
+                _serialize_allowed_values(item),
             ),
         )
         loaded += 1
@@ -332,15 +364,29 @@ def load_tag_registry(conn: sqlite3.Connection, registry_yaml_path: Path) -> int
     return loaded
 
 
-def load_known_retcons(conn: sqlite3.Connection, retcons_yaml_path: Path) -> int:
-    """将 config/known_retcons.yaml 中的预置吃书关系导入 retcon_links 表。"""
+def load_known_retcons(
+    conn: sqlite3.Connection,
+    retcons_yaml_path: Path,
+    *,
+    warnings: WarningLogger | None = None,
+) -> int:
+    """将 config/known_retcons.yaml 中的预置吃书关系导入 retcon_links 表并校验锚点状态。"""
     if not retcons_yaml_path.exists():
         return 0
     payload = yaml.safe_load(retcons_yaml_path.read_text(encoding="utf-8")) or {}
     entries = payload.get("entries") or []
+    has_raw_units = False
+    try:
+        cnt = conn.execute("SELECT COUNT(*) FROM raw_units").fetchone()
+        has_raw_units = bool(cnt and int(cnt[0]) > 0)
+    except sqlite3.Error:
+        has_raw_units = False
+
     inserted = 0
     for item in entries:
         retcon_id = str(item["retcon_id"])
+        old_rid = str(item["old_record_id"])
+        new_rid = str(item["new_record_id"])
         meta = {
             k: v
             for k, v in item.items()
@@ -356,6 +402,30 @@ def load_known_retcons(conn: sqlite3.Connection, retcons_yaml_path: Path) -> int
                 "status",
             }
         }
+        unresolved: list[str] = []
+        for role_name, rid in (("old_record_id", old_rid), ("new_record_id", new_rid)):
+            if rid.endswith(":pending_ocr") or ":pending_" in rid:
+                unresolved.append(f"{role_name}:{rid}")
+            elif has_raw_units:
+                row = conn.execute(
+                    "SELECT 1 FROM raw_units WHERE record_id = ?", (rid,)
+                ).fetchone()
+                if row is None:
+                    unresolved.append(f"{role_name}:{rid}")
+        if unresolved:
+            meta["anchor_resolution_status"] = "pending_resolution"
+            meta["unresolved_anchors"] = unresolved
+            if warnings is not None:
+                warnings.warn(
+                    "known_retcons",
+                    "unresolved_retcon_anchor",
+                    f"吃书记录 {retcon_id} 存在未解析锚点: {', '.join(unresolved)}",
+                    source_path=str(retcons_yaml_path),
+                    details={"retcon_id": retcon_id, "unresolved": unresolved},
+                )
+        else:
+            meta["anchor_resolution_status"] = "resolved"
+
         conn.execute(
             """
             INSERT OR REPLACE INTO retcon_links (
@@ -366,8 +436,8 @@ def load_known_retcons(conn: sqlite3.Connection, retcons_yaml_path: Path) -> int
             (
                 retcon_id,
                 str(item["topic"]),
-                str(item["old_record_id"]),
-                str(item["new_record_id"]),
+                old_rid,
+                new_rid,
                 int(item["old_canon_tier"]),
                 int(item["new_canon_tier"]),
                 str(item.get("summary", "")),
@@ -382,14 +452,16 @@ def load_known_retcons(conn: sqlite3.Connection, retcons_yaml_path: Path) -> int
 
 
 class WarningLogger:
-    """将 ETL 异常、编码降级、噪音剥离与跳过信息写入 JSONL 日志。"""
+    """将 ETL 异常、编码降级、噪音剥离与跳过信息写入 JSONL 日志（支持无路径纯内存模式）。"""
 
-    def __init__(self, log_path: Path, reset: bool = False) -> None:
+    def __init__(self, log_path: Path | None = None, reset: bool = False) -> None:
         self.log_path = log_path
-        self.log_path.parent.mkdir(parents=True, exist_ok=True)
-        if reset and self.log_path.exists():
-            self.log_path.unlink()
+        if self.log_path is not None:
+            self.log_path.parent.mkdir(parents=True, exist_ok=True)
+            if reset and self.log_path.exists():
+                self.log_path.unlink()
         self.count = 0
+        self.entries: list[dict[str, Any]] = []
 
     def warn(
         self,
@@ -409,6 +481,8 @@ class WarningLogger:
             "source_path": source_path,
             "details": details or {},
         }
-        with self.log_path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        self.entries.append(entry)
+        if self.log_path is not None:
+            with self.log_path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
         self.count += 1

@@ -219,6 +219,22 @@ def extract_media_captions(
                 source="media_captions_extractor",
                 priority=75,
             )
+            norm_media_type = (
+                image_type
+                if image_type
+                in {"战役态势图", "地图地理图", "军事编制图", "机制图示", "其他"}
+                else "其他"
+            )
+            upsert_tag_assertion(
+                conn,
+                assertion_id=f"assert:unit:{unit_id}:lore.media_type",
+                target_table="raw_units",
+                target_id=unit_id,
+                tag_name="lore.media_type",
+                tag_value=norm_media_type,
+                source="media_captions_extractor",
+                priority=75,
+            )
 
     if unit_rows:
         conn.executemany(

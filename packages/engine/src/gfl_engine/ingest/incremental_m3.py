@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import contextlib
-import hashlib
 import json
 import shutil
 import sqlite3
@@ -19,12 +18,17 @@ import lancedb
 import numpy as np
 import pyarrow as pa
 
+from gfl_engine.ingest.hash_contract import (
+    HASH_CONTRACT_VERSION,
+    build_chunk_vector_texts,
+    compute_tree_node_hash,
+    compute_unified_embed_hash,
+)
 from gfl_engine.ingest.incremental_p1 import resolve_space_ledger_path
 from gfl_engine.ingest.schema import DeltaManifest
 from gfl_engine.ingest.space_schema import (
     _load_doc_statuses,
     _load_entity_canon_names,
-    compute_embed_hash,
     normalize_cjk_ocr_spaces,
     sha256_file,
     utc_now_iso,
@@ -346,8 +350,14 @@ def _compute_tree_embed_hash(
     embed_model_id: str,
     embed_dim: int,
 ) -> str:
-    raw = f"{embed_model_id}|{embed_dim}|[{work} | {title_cn} | {section_title_cn}] {summary_cn}"
-    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    return compute_tree_node_hash(
+        work=work,
+        title_cn=title_cn,
+        section_title_cn=section_title_cn,
+        summary_cn=summary_cn,
+        embed_model_id=embed_model_id,
+        embed_dim=embed_dim,
+    )
 
 
 def _find_missing_vector_ids(
@@ -538,16 +548,21 @@ def checkpoint_and_rebuild_manifest(
     for p in (ledger_path, index_path):
         _checkpoint_sqlite(p)
 
-    prev_min_ev = "0.1.0"
+    prev_mf_data: dict[str, Any] = {}
     prev_mf = cartridge_dir / "manifest.json"
     if prev_mf.exists():
         with contextlib.suppress(OSError, json.JSONDecodeError):
-            prev_min_ev = str(
-                json.loads(prev_mf.read_text(encoding="utf-8")).get("min_engine_version") or "0.1.0"
-            )
+            parsed_prev = json.loads(prev_mf.read_text(encoding="utf-8"))
+            if isinstance(parsed_prev, dict):
+                prev_mf_data = parsed_prev
+    prev_min_ev = str(prev_mf_data.get("min_engine_version") or "0.1.0")
 
     files_meta: dict[str, Any] = {}
-    for fname, p in ((ledger_path.name, ledger_path), ("index_p1.db", index_path)):
+    for fname, p in (
+        (ledger_path.name, ledger_path),
+        ("index_p1.db", index_path),
+        ("media_manifest.json", cartridge_dir / "media_manifest.json"),
+    ):
         if p.exists():
             files_meta[fname] = {"bytes": p.stat().st_size, "sha256": sha256_file(p)}
 
@@ -578,14 +593,17 @@ def checkpoint_and_rebuild_manifest(
             iconn.close()
 
     lance_bytes = _dir_size_bytes(lance_dir)
+    media_bytes = _dir_size_bytes(cartridge_dir / "media")
     total_uncompressed = _dir_size_bytes(cartridge_dir)
-    est_zstd_bytes = int(total_uncompressed * 0.42)
+    core_bytes = max(0, total_uncompressed - media_bytes)
+    est_zstd_bytes = int(core_bytes * 0.42)
     stage3_ready = lance_dir.exists() and (lance_dir / "chunks.lance").exists()
 
-    manifest = {
+    manifest: dict[str, Any] = {
         "schema_version": meta_kv.get("schema_version", "2.0"),
         "min_engine_version": prev_min_ev,
         "tag_registry_version": meta_kv.get("tag_registry_version", "2.0"),
+        "hash_contract_version": HASH_CONTRACT_VERSION,
         "space_id": space_id,
         "ledger_db": ledger_path.name,
         "index_p1_db": "index_p1.db",
@@ -596,6 +614,8 @@ def checkpoint_and_rebuild_manifest(
         "stage3_vectors_ready": stage3_ready,
         "tree_nodes_vectors_ready": tree_nodes_count > 0,
         "tree_nodes_count": tree_nodes_count,
+        "core_bytes": core_bytes,
+        "media_bytes": media_bytes,
         "uncompressed_bytes": total_uncompressed,
         "uncompressed_mb": round(total_uncompressed / (1024 * 1024), 2),
         "estimated_zstd_bytes": est_zstd_bytes,
@@ -603,6 +623,19 @@ def checkpoint_and_rebuild_manifest(
         "vectors_lance_bytes": lance_bytes,
         "files": files_meta,
     }
+    for media_key in (
+        "media_manifest",
+        "media_manifest_sha256",
+        "elmo_media_count",
+        "media_pack_optional",
+    ):
+        if media_key in prev_mf_data:
+            manifest[media_key] = prev_mf_data[media_key]
+    mm_p = cartridge_dir / "media_manifest.json"
+    if mm_p.is_file():
+        manifest["media_manifest"] = mm_p.name
+        manifest["media_manifest_sha256"] = sha256_file(mm_p)
+        manifest.setdefault("media_pack_optional", True)
     (cartridge_dir / "manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2),
         encoding="utf-8",
@@ -619,6 +652,7 @@ def apply_m3_delta(
     backup_static: bool = False,
     backups_root: Path | None = None,
     max_backups: int = 20,
+    skip_backup: bool = False,
     enrich_mode: Literal["template_only", "cache_or_template"] = "template_only",
     enrichments_path: Path | None = None,
     embed_fn: EmbedFn | None = None,
@@ -840,42 +874,36 @@ def apply_m3_delta(
         cached = enrich_by_hash.get(str(r_hash))
         if cached is not None:
             ctx_p, sum_c, mdl = cached
+        elif doc_type in {"codex", "dossier"}:
+            kind_cn = "词典" if doc_type == "codex" else "档案"
+            ctx_p = f"[{work} | {kind_cn}] {title_cn} - {sec_title}"
+            sum_c = str(facets.get("core.summary_cn") or "")
+            mdl = "codex_template_v1"
         else:
-            ctx_p = f"[{work} | {doc_type}] {title_cn} - {sec_title}"
+            ctx_p = str(facets.get("core.context_prefix") or "") or (
+                f"[{work} | {doc_type}] {title_cn} - {sec_title}"
+            )
             sum_c = str(facets.get("core.summary_cn") or "")
             mdl = "template_v1"
 
-        clean_raw = normalize_cjk_ocr_spaces(str(raw_txt))
-        clean_ctx = normalize_cjk_ocr_spaces(ctx_p)
-        clean_sum = normalize_cjk_ocr_spaces(sum_c)
-        t_vec_in = f"{clean_ctx}\n{clean_raw}".strip() if clean_ctx else clean_raw
-        s_vec_in = (
-            clean_raw
-            if (doc_type in {"codex", "dossier"} and not clean_sum)
-            else (clean_sum or t_vec_in[:200])
-        )
-        ymin = facets.get("core.story_year_min", "")
-        ymax = facets.get("core.story_year_max", "")
-        ent_names = list(
-            dict.fromkeys(
-                eid_to_name.get(str(eid), str(eid))
-                for eid in (facets.get("lore.entity_ids") or [])
-                if eid
-            )
-        )[:8]
-        ent_suffix = f" | 核心实体: {', '.join(ent_names)}" if ent_names else ""
-        m_vec_in = (
-            f"作品:{work} | 体裁:{doc_type} | "
-            f"篇目:{title_cn} | 章节:{sec_title} | "
-            f"年份:{ymin}-{ymax}{ent_suffix}"
+        t_vec_in, s_vec_in, m_vec_in = build_chunk_vector_texts(
+            raw_text=str(raw_txt),
+            facets=facets,
+            eid_to_name=eid_to_name,
+            context_prefix=ctx_p,
+            summary_cn=sum_c,
         )
 
-        emb_h = compute_embed_hash(
+        emb_h = compute_unified_embed_hash(
             raw_hash=str(r_hash),
             space_id=str(sp_id),
+            text_for_vec=t_vec_in,
+            summary_for_vec=s_vec_in,
+            meta_for_vec=m_vec_in,
+            embed_model_id=embed_model_id,
+            embed_dim=embed_dim,
             enrich_version="s1_v1",
-            model_tag=f"{mdl}|{embed_model_id}|{embed_dim}",
-            chunk_summary=f"{sum_c}\x1f{t_vec_in}\x1f{s_vec_in}\x1f{m_vec_in}",
+            model_tag=mdl,
         )
 
         text_inputs.append(t_vec_in)
@@ -993,7 +1021,7 @@ def apply_m3_delta(
         }
 
     backup_path: Path | None = None
-    if eff_space != "official_canon" or backup_static:
+    if not skip_backup and (eff_space != "official_canon" or backup_static):
         backup_path = create_rolling_backup(
             cartridge_dir,
             eff_space,
@@ -1091,6 +1119,15 @@ def apply_m3_delta(
         else:
             db.create_table("chunks", data=c_tbl)
 
+        # 将统一版 embed_hash 回写至 index_p1.db，保证 SQLite 与 LanceDB 哈希严格对齐
+        if index_path.exists():
+            with contextlib.closing(sqlite3.connect(str(index_path))) as w_iconn:
+                w_iconn.executemany(
+                    "UPDATE chunks SET embed_hash = ? WHERE chunk_id = ?",
+                    [(r["embed_hash"], r["chunk_id"]) for r in chunk_records],
+                )
+                w_iconn.commit()
+
     sec_del_ids = list(dict.fromkeys([*eff_deleted_secs, *eff_upserted_secs]))
     if "tree_nodes" in existing_tbls and sec_del_ids:
         _lancedb_delete_ids(db.open_table("tree_nodes"), "section_id", sec_del_ids)
@@ -1108,49 +1145,52 @@ def apply_m3_delta(
             )
             for pos, idx in enumerate(tree_encode_idx):
                 tn_vecs[idx] = enc_tn[pos]
-        tn_schema = pa.schema(
-            [
-                pa.field("section_id", pa.string()),
-                pa.field("doc_id", pa.string()),
-                pa.field("work", pa.string()),
-                pa.field("doc_type", pa.string()),
-                pa.field("title_cn", pa.string()),
-                pa.field("section_title_cn", pa.string()),
-                pa.field("summary_cn", pa.string()),
-                pa.field("story_year_min", pa.int32()),
-                pa.field("story_year_max", pa.int32()),
-                pa.field("canon_tier", pa.int32()),
-                pa.field("status", pa.string()),
-                pa.field("entity_ids_json", pa.string()),
-                pa.field("summary_vec", vec_type),
-            ]
-        )
-        tn_tbl = pa.table(
-            {
-                "section_id": pa.array([r["section_id"] for r in tree_records], type=pa.string()),
-                "doc_id": pa.array([r["doc_id"] for r in tree_records], type=pa.string()),
-                "work": pa.array([r["work"] for r in tree_records], type=pa.string()),
-                "doc_type": pa.array([r["doc_type"] for r in tree_records], type=pa.string()),
-                "title_cn": pa.array([r["title_cn"] for r in tree_records], type=pa.string()),
-                "section_title_cn": pa.array(
-                    [r["section_title_cn"] for r in tree_records], type=pa.string()
-                ),
-                "summary_cn": pa.array([r["summary_cn"] for r in tree_records], type=pa.string()),
-                "story_year_min": pa.array(
-                    [r["story_year_min"] for r in tree_records], type=pa.int32()
-                ),
-                "story_year_max": pa.array(
-                    [r["story_year_max"] for r in tree_records], type=pa.int32()
-                ),
-                "canon_tier": pa.array([r["canon_tier"] for r in tree_records], type=pa.int32()),
-                "status": pa.array([r["status"] for r in tree_records], type=pa.string()),
-                "entity_ids_json": pa.array(
-                    [r["entity_ids_json"] for r in tree_records], type=pa.string()
-                ),
-                "summary_vec": _to_fixed(tn_vecs),
-            },
-            schema=tn_schema,
-        )
+        include_tree_hash = True
+        if "tree_nodes" in existing_tbls:
+            include_tree_hash = "tree_hash" in set(db.open_table("tree_nodes").schema.names)
+
+        tn_fields = [
+            pa.field("section_id", pa.string()),
+            pa.field("doc_id", pa.string()),
+            pa.field("work", pa.string()),
+            pa.field("doc_type", pa.string()),
+            pa.field("title_cn", pa.string()),
+            pa.field("section_title_cn", pa.string()),
+            pa.field("summary_cn", pa.string()),
+            pa.field("story_year_min", pa.int32()),
+            pa.field("story_year_max", pa.int32()),
+            pa.field("canon_tier", pa.int32()),
+            pa.field("status", pa.string()),
+            pa.field("entity_ids_json", pa.string()),
+            pa.field("summary_vec", vec_type),
+        ]
+        tn_cols: dict[str, Any] = {
+            "section_id": pa.array([r["section_id"] for r in tree_records], type=pa.string()),
+            "doc_id": pa.array([r["doc_id"] for r in tree_records], type=pa.string()),
+            "work": pa.array([r["work"] for r in tree_records], type=pa.string()),
+            "doc_type": pa.array([r["doc_type"] for r in tree_records], type=pa.string()),
+            "title_cn": pa.array([r["title_cn"] for r in tree_records], type=pa.string()),
+            "section_title_cn": pa.array(
+                [r["section_title_cn"] for r in tree_records], type=pa.string()
+            ),
+            "summary_cn": pa.array([r["summary_cn"] for r in tree_records], type=pa.string()),
+            "story_year_min": pa.array(
+                [r["story_year_min"] for r in tree_records], type=pa.int32()
+            ),
+            "story_year_max": pa.array(
+                [r["story_year_max"] for r in tree_records], type=pa.int32()
+            ),
+            "canon_tier": pa.array([r["canon_tier"] for r in tree_records], type=pa.int32()),
+            "status": pa.array([r["status"] for r in tree_records], type=pa.string()),
+            "entity_ids_json": pa.array(
+                [r["entity_ids_json"] for r in tree_records], type=pa.string()
+            ),
+            "summary_vec": _to_fixed(tn_vecs),
+        }
+        if include_tree_hash:
+            tn_fields.append(pa.field("tree_hash", pa.string()))
+            tn_cols["tree_hash"] = pa.array(tree_hashes, type=pa.string())
+        tn_tbl = pa.table(tn_cols, schema=pa.schema(tn_fields))
         if "tree_nodes" in existing_tbls:
             db.open_table("tree_nodes").add(tn_tbl)
         else:

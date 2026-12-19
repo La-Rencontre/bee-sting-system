@@ -1939,6 +1939,19 @@ def _refresh_cartridge_manifest(
         if p.exists():
             files_meta[rel] = {"bytes": p.stat().st_size, "sha256": sha256_file(p)}
 
+    mf.setdefault("min_engine_version", "0.1.0")
+    mf.setdefault("ledger_db", "ledger.db")
+    mf.setdefault("index_p1_db", "index_p1.db")
+    mf.setdefault("hash_contract_version", "h2")
+    media_dir = cartridge_dir / "media"
+    media_bytes = (
+        sum(p.stat().st_size for p in media_dir.rglob("*") if p.is_file())
+        if media_dir.is_dir()
+        else 0
+    )
+    total_bytes = sum(p.stat().st_size for p in cartridge_dir.rglob("*") if p.is_file())
+    mf["media_bytes"] = media_bytes
+    mf["core_bytes"] = max(0, total_bytes - media_bytes)
     mf["files"] = files_meta
     mf["media_manifest"] = media_manifest_path.name
     mf["media_manifest_sha256"] = sha256_file(media_manifest_path)
@@ -2306,8 +2319,10 @@ def export_media_pack(
     output_path: Path,
     *,
     fmt: Literal["tar.zst", "zip"] = "tar.zst",
+    archive_prefix: str = "official_canon",
+    zstd_level: int = 3,
 ) -> dict[str, Any]:
-    """将 media_manifest.json 与 media/ 打包为独立分发的媒体压缩包。"""
+    """将 media_manifest.json 与 media/ 打包为独立媒体压缩包（默认带 official_canon/ 前缀）。"""
     cartridge_dir = cartridge_dir.resolve()
     output_path = output_path.resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -2316,11 +2331,14 @@ def export_media_pack(
     if not mf_path.exists():
         raise FileNotFoundError(f"未找到媒体清单: {mf_path}")
 
+    prefix = archive_prefix.strip("/")
+    arc_prefix = f"{prefix}/" if prefix else ""
+
     media_files = (
         sorted(p for p in media_dir.rglob("*") if p.is_file()) if media_dir.is_dir() else []
     )
-    file_entries: list[tuple[Path, str]] = [(mf_path, "media_manifest.json")] + [
-        (p, p.relative_to(cartridge_dir).as_posix()) for p in media_files
+    file_entries: list[tuple[Path, str]] = [(mf_path, f"{arc_prefix}media_manifest.json")] + [
+        (p, f"{arc_prefix}{p.relative_to(cartridge_dir).as_posix()}") for p in media_files
     ]
 
     if fmt == "zip":
@@ -2332,7 +2350,7 @@ def export_media_pack(
             import zstandard as zstd
         except ImportError as exc:
             raise RuntimeError("打包 .tar.zst 需要 zstandard 依赖，或改用 --format zip") from exc
-        cctx = zstd.ZstdCompressor(level=3)
+        cctx = zstd.ZstdCompressor(level=zstd_level)
         with (
             output_path.open("wb") as raw_out,
             cctx.stream_writer(raw_out) as zstream,
@@ -2344,6 +2362,8 @@ def export_media_pack(
     return {
         "output_path": str(output_path),
         "format": fmt,
+        "archive_prefix": prefix,
         "packed_files": len(file_entries),
         "archive_bytes": output_path.stat().st_size,
+        "sha256": sha256_file(output_path),
     }

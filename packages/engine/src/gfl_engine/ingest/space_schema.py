@@ -278,7 +278,10 @@ CREATE TABLE IF NOT EXISTS tag_registry (
     searchable INTEGER NOT NULL DEFAULT 1,
     display_mode TEXT NOT NULL DEFAULT 'inline_badge',
     deprecated_alias TEXT,
-    status TEXT NOT NULL DEFAULT 'active'
+    status TEXT NOT NULL DEFAULT 'active',
+    llm_handling_rule TEXT NOT NULL DEFAULT '',
+    disclosure_required INTEGER NOT NULL DEFAULT 0,
+    allowed_values_json TEXT NOT NULL DEFAULT '[]'
 );
 
 CREATE TABLE IF NOT EXISTS chunks (
@@ -926,11 +929,53 @@ def _build_entity_matchers(
     return unambiguous, alias_to_eids, dedup_terms, redirect_map
 
 
+def _extract_doc_display_order(meta_raw: str | dict[str, Any] | None) -> tuple[int, float]:
+    """从 documents.meta_json 提取剧情排序键（display_order > order > catalog_index）。"""
+    if isinstance(meta_raw, dict):
+        m_obj = meta_raw
+    elif isinstance(meta_raw, str) and meta_raw.strip():
+        try:
+            parsed = json.loads(meta_raw)
+            m_obj = parsed if isinstance(parsed, dict) else {}
+        except json.JSONDecodeError:
+            m_obj = {}
+    else:
+        m_obj = {}
+    for k_ord in ("display_order", "order", "catalog_index"):
+        raw_o = m_obj.get(k_ord)
+        if raw_o is not None and str(raw_o).strip() != "":
+            try:
+                return (0, float(raw_o))
+            except (TypeError, ValueError):
+                continue
+    return (1, 0.0)
+
+
+def _doc_sort_key(
+    canon_tier: int,
+    meta_raw: str | dict[str, Any] | None,
+    doc_id: str,
+) -> tuple[int, int, float, str]:
+    has_no_ord, ord_val = _extract_doc_display_order(meta_raw)
+    return (int(canon_tier), has_no_ord, ord_val, str(doc_id))
+
+
 def _sync_tag_registry_to_index(
     ledger_conn: sqlite3.Connection,
     idx_conn: sqlite3.Connection,
     tag_registry_path: Path | None,
 ) -> str:
+    idx_cols = {
+        str(r[1]) for r in idx_conn.execute("PRAGMA table_info(tag_registry)").fetchall()
+    }
+    for col_name, col_decl in (
+        ("llm_handling_rule", "TEXT NOT NULL DEFAULT ''"),
+        ("disclosure_required", "INTEGER NOT NULL DEFAULT 0"),
+        ("allowed_values_json", "TEXT NOT NULL DEFAULT '[]'"),
+    ):
+        if idx_cols and col_name not in idx_cols:
+            idx_conn.execute(f"ALTER TABLE tag_registry ADD COLUMN {col_name} {col_decl}")
+
     rows: list[tuple[Any, ...]] = []
     version = "2.0"
     has_reg = (
@@ -940,19 +985,46 @@ def _sync_tag_registry_to_index(
         is not None
     )
     if has_reg:
-        rows = ledger_conn.execute(
-            """
-            SELECT tag_name, namespace, display_name_cn, description_cn,
-                   value_type, ui_priority, default_value_json,
-                   searchable, display_mode, deprecated_alias, status
-            FROM tag_registry
-            """
-        ).fetchall()
+        lcols = {
+            str(r[1]) for r in ledger_conn.execute("PRAGMA table_info(tag_registry)").fetchall()
+        }
+        has_gov = {
+            "llm_handling_rule",
+            "disclosure_required",
+            "allowed_values_json",
+        }.issubset(lcols)
+        if has_gov:
+            rows = ledger_conn.execute(
+                """
+                SELECT tag_name, namespace, display_name_cn, description_cn,
+                       value_type, ui_priority, default_value_json,
+                       searchable, display_mode, deprecated_alias, status,
+                       llm_handling_rule, disclosure_required, allowed_values_json
+                FROM tag_registry
+                """
+            ).fetchall()
+        else:
+            raw_rows = ledger_conn.execute(
+                """
+                SELECT tag_name, namespace, display_name_cn, description_cn,
+                       value_type, ui_priority, default_value_json,
+                       searchable, display_mode, deprecated_alias, status
+                FROM tag_registry
+                """
+            ).fetchall()
+            rows = [(*r, "", 0, "[]") for r in raw_rows]
     if not rows and tag_registry_path and tag_registry_path.exists():
         payload = yaml.safe_load(tag_registry_path.read_text(encoding="utf-8")) or {}
         version = str(payload.get("schema_version") or "2.0")
         for item in payload.get("tags") or []:
             tname = str(item["tag_name"])
+            raw_av = item.get("allowed_values_json")
+            if isinstance(raw_av, str) and raw_av.strip():
+                av_json = raw_av
+            elif isinstance(item.get("allowed_values"), list):
+                av_json = json.dumps(item["allowed_values"], ensure_ascii=False)
+            else:
+                av_json = "[]"
             rows.append(
                 (
                     tname,
@@ -966,6 +1038,9 @@ def _sync_tag_registry_to_index(
                     str(item.get("display_mode") or "inline_badge"),
                     item.get("deprecated_alias"),
                     str(item.get("status") or "active"),
+                    str(item.get("llm_handling_rule") or ""),
+                    1 if item.get("disclosure_required", False) else 0,
+                    av_json,
                 )
             )
     if rows:
@@ -974,8 +1049,9 @@ def _sync_tag_registry_to_index(
             INSERT OR REPLACE INTO tag_registry (
                 tag_name, namespace, display_name_cn, description_cn,
                 value_type, ui_priority, default_value_json,
-                searchable, display_mode, deprecated_alias, status
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                searchable, display_mode, deprecated_alias, status,
+                llm_handling_rule, disclosure_required, allowed_values_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             rows,
         )
@@ -1031,46 +1107,117 @@ def _load_active_assertions(
 
 
 def _load_enrichments_cache(enrichments_path: Path | None) -> dict[str, dict[str, Any]]:
+    """读取增强缓存：优先 M3 `llm_enrichments`，并兼容回退旧表 `chunk_enrichments`。"""
     cache: dict[str, dict[str, Any]] = {}
     if not enrichments_path or not enrichments_path.exists():
         return cache
     uri = f"file:{enrichments_path.resolve().as_posix()}?mode=ro"
     conn = sqlite3.connect(uri, uri=True)
     try:
+        tables = {
+            str(r[0])
+            for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()
+        }
+        if "chunk_enrichments" in tables:
+            for (
+                r_hash,
+                eids_raw,
+                j_tokens,
+                c_summary,
+                c_kw_raw,
+                m_tag,
+                enr_ver,
+            ) in conn.execute(
+                """
+                SELECT raw_hash, entity_ids_json, jieba_tokens,
+                       chunk_summary, chunk_keywords_json, model_tag, enrich_version
+                FROM chunk_enrichments
+                """
+            ).fetchall():
+                cache[str(r_hash)] = {
+                    "entity_ids_json": str(eids_raw or "[]"),
+                    "jieba_tokens": str(j_tokens or ""),
+                    "context_prefix": "",
+                    "chunk_summary": str(c_summary or ""),
+                    "chunk_keywords_json": str(c_kw_raw or "[]"),
+                    "model_tag": str(m_tag or ""),
+                    "enrich_version": str(enr_ver or "1"),
+                }
+        if "llm_enrichments" in tables:
+            for r_hash, p_raw, m_id, p_ver in conn.execute(
+                """
+                SELECT raw_hash, payload_json, model_id, prompt_ver
+                FROM llm_enrichments
+                WHERE task_type = 'chunk_refine'
+                ORDER BY updated_at ASC
+                """
+            ).fetchall():
+                try:
+                    p = json.loads(p_raw or "{}")
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(p, dict):
+                    continue
+                rh = str(r_hash)
+                prev = cache.get(rh, {})
+                cache[rh] = {
+                    "entity_ids_json": prev.get("entity_ids_json", "[]"),
+                    "jieba_tokens": prev.get("jieba_tokens", ""),
+                    "context_prefix": str(
+                        p.get("context_prefix") or prev.get("context_prefix", "")
+                    ),
+                    "chunk_summary": str(p.get("summary_cn") or prev.get("chunk_summary", "")),
+                    "chunk_keywords_json": prev.get("chunk_keywords_json", "[]"),
+                    "model_tag": str(m_id or prev.get("model_tag", "")),
+                    "enrich_version": str(p_ver or prev.get("enrich_version", "s1_v1")),
+                }
+    finally:
+        conn.close()
+    return cache
+
+
+def _load_section_doc_summaries(
+    enrichments_path: Path | None,
+) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    """读取 M3 `section_doc_summaries`，返回 (section_summaries, doc_summaries)。"""
+    sec_map: dict[str, dict[str, Any]] = {}
+    doc_map: dict[str, dict[str, Any]] = {}
+    if not enrichments_path or not enrichments_path.exists():
+        return sec_map, doc_map
+    uri = f"file:{enrichments_path.resolve().as_posix()}?mode=ro"
+    conn = sqlite3.connect(uri, uri=True)
+    try:
         has_tbl = (
             conn.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='chunk_enrichments'"
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='section_doc_summaries'"
             ).fetchone()
             is not None
         )
         if not has_tbl:
-            return cache
-        for (
-            r_hash,
-            eids_raw,
-            j_tokens,
-            c_summary,
-            c_kw_raw,
-            m_tag,
-            enr_ver,
-        ) in conn.execute(
+            return sec_map, doc_map
+        for lvl, tid, sum_cn, y_min, y_max, ev in conn.execute(
             """
-            SELECT raw_hash, entity_ids_json, jieba_tokens,
-                   chunk_summary, chunk_keywords_json, model_tag, enrich_version
-            FROM chunk_enrichments
+            SELECT target_level, target_id, summary_cn,
+                   story_year_min, story_year_max, year_evidence
+            FROM section_doc_summaries
+            ORDER BY updated_at ASC
             """
         ).fetchall():
-            cache[str(r_hash)] = {
-                "entity_ids_json": str(eids_raw or "[]"),
-                "jieba_tokens": str(j_tokens or ""),
-                "chunk_summary": str(c_summary or ""),
-                "chunk_keywords_json": str(c_kw_raw or "[]"),
-                "model_tag": str(m_tag or ""),
-                "enrich_version": str(enr_ver or "1"),
+            rec = {
+                "summary_cn": str(sum_cn or "").strip(),
+                "story_year_min": int(y_min) if y_min is not None else None,
+                "story_year_max": int(y_max) if y_max is not None else None,
+                "year_evidence": str(ev or "").strip(),
             }
+            if str(lvl) == "section":
+                sec_map[str(tid)] = rec
+            elif str(lvl) == "doc":
+                doc_map[str(tid)] = rec
     finally:
         conn.close()
-    return cache
+    return sec_map, doc_map
 
 
 def _load_entity_canon_names(repo_root: Path, index_path: Path) -> dict[str, str]:

@@ -13,6 +13,7 @@ from google import genai
 from google.genai import types
 from google.oauth2 import service_account
 
+from gfl_compiler.m3.llm_runner import JsonLlmRunner, strip_json_fences
 from gfl_compiler.m3.telemetry import BudgetGuard, BudgetHardStopError
 
 DEFAULT_PRO_MODEL = "gemini-4-neon"
@@ -75,8 +76,10 @@ def _build_safety_settings(threshold: types.HarmBlockThreshold) -> list[types.Sa
     return [types.SafetySetting(category=c, threshold=threshold) for c in cats]
 
 
-class VertexJsonRunner:
+class VertexJsonRunner(JsonLlmRunner):
     """带最小思考预算自适配、并发指数退避、安全阈值回退与 BudgetGuard 拦截的 JSON 调用器。"""
+
+    backend_name = "vertex"
 
     def __init__(
         self,
@@ -85,11 +88,15 @@ class VertexJsonRunner:
         budget: BudgetGuard,
         primary_model: str = DEFAULT_PRO_MODEL,
         location: str = "global",
+        max_concurrency: int = 6,
+        dry_run: bool = False,
     ) -> None:
         self.client = client
         self.budget = budget
         self.primary_model = primary_model
         self.location = location
+        self.max_concurrency = max(1, int(max_concurrency))
+        self.dry_run = dry_run
         self._thinking_cache: dict[str, types.ThinkingConfig | None] = {}
         self._safety_cache: dict[str, types.HarmBlockThreshold] = {}
         self._probe_thinking_config(self.primary_model)
@@ -180,17 +187,16 @@ class VertexJsonRunner:
         validator: Any = None,
     ) -> tuple[dict[str, Any], str, dict[str, Any]]:
         """发起结构化 JSON 请求并强制计入 Thinking Token。"""
+        if self.dry_run:
+            raise RuntimeError("dry_run 模式下禁止发起网络调用，请调用 estimate_workload()")
         if not self.budget.can_spend_more():
             raise BudgetHardStopError(f"Vertex 预算已触及硬熔断上限 ${self.budget.hard_usd:.2f}")
 
-        if self.budget.total_cost_usd >= 135.0:
-            model_id = self.fast_model
-        else:
-            model_id = (
-                self.primary_model
-                if (high_value or not self.budget.soft_downgraded)
-                else self.fast_model
-            )
+        model_id = (
+            self.primary_model
+            if (high_value or not self.budget.soft_downgraded)
+            else self.fast_model
+        )
         thinking_cfg = self._probe_thinking_config(model_id)
         safety_th = self._safety_cache.get(model_id, types.HarmBlockThreshold.OFF)
         last_err = ""
@@ -282,7 +288,7 @@ class VertexJsonRunner:
                 last_err = f"empty response (finish_reason={finish_reason or 'UNKNOWN'})"
                 continue
             try:
-                parsed = json.loads(_strip_json_fences(raw_text))
+                parsed = json.loads(strip_json_fences(raw_text))
                 if not isinstance(parsed, dict):
                     raise ValueError("JSON 根节点非对象")
                 if validator is not None:

@@ -114,7 +114,35 @@ def _seed_entities_and_aliases(
             if _is_valid_jieba_term(str(jt)):
                 jieba_terms.add(str(jt).strip())
 
-    # 2) feat/glossary.json (986 词条)
+    # 2) doll_predecessors.js 优先于 glossary.json 加载，防止《追放》改名落地角色在词条阶段分裂
+    pred_path = elmo_data_dir / "doll_predecessors.js"
+    pred_data: dict[str, Any] = {}
+    if pred_path.exists():
+        pred_data = extract_first_json(pred_path.read_text(encoding="utf-8"))
+        for g2_name, info in pred_data.items():
+            g1_name = str(info.get("name") or "").strip()
+            matched_eid = None
+            for cand in [g2_name, g1_name, *(info.get("names") or [])]:
+                k = _normalize_alias_key(str(cand))
+                if k in alias_lookup:
+                    matched_eid = alias_lookup[k]
+                    break
+            eid = matched_eid or f"doll:{_slugify(g1_name or g2_name)}"
+            ensure_entity(
+                eid,
+                "character",
+                str(g2_name),
+                {"cn": g2_name, "gfl1_name": g1_name},
+                {"gfl1_no": info.get("g1no"), "predecessor_source": info.get("source")},
+            )
+            register_alias(eid, str(g2_name), "cn", "elmo_predecessors", 10)
+            if g1_name:
+                register_alias(eid, g1_name, "cn", "elmo_predecessors", 10)
+            for idx, nm in enumerate(info.get("names") or []):
+                lang = ("en", "cn", "ja", "ko")[idx] if idx < 4 else "other"
+                register_alias(eid, str(nm), lang, "elmo_predecessors", 3)
+
+    # 3) feat/glossary.json (986 词条)
     glossary_path = elmo_data_dir / "feat" / "glossary.json"
     glossary_count = 0
     if glossary_path.exists():
@@ -123,7 +151,7 @@ def _seed_entities_and_aliases(
             glossary_count += 1
             pri = entry.get("pri") or {}
             cn_name = str(pri.get("cn") or pri.get("en") or entry["id"]).strip()
-            # 检查是否已在种子别名里
+            # 检查是否已在种子/前身别名里
             matched_eid = None
             for cand in [cn_name, *pri.values()]:
                 if isinstance(cand, str):
@@ -157,33 +185,7 @@ def _seed_entities_and_aliases(
     else:
         warnings.warn("elmo_records", "missing_glossary", "缺少 feat/glossary.json")
 
-    # 3) doll_predecessors.js & dolls.js（确保跨作同名/前身人形聚拢到同一 entity_id）
-    pred_path = elmo_data_dir / "doll_predecessors.js"
-    pred_data: dict[str, Any] = {}
-    if pred_path.exists():
-        pred_data = extract_first_json(pred_path.read_text(encoding="utf-8"))
-        for g2_name, info in pred_data.items():
-            g1_name = str(info.get("name") or "").strip()
-            matched_eid = None
-            for cand in [g2_name, g1_name, *(info.get("names") or [])]:
-                k = _normalize_alias_key(str(cand))
-                if k in alias_lookup:
-                    matched_eid = alias_lookup[k]
-                    break
-            eid = matched_eid or f"doll:{_slugify(g1_name or g2_name)}"
-            ensure_entity(
-                eid,
-                "character",
-                str(g2_name),
-                {"cn": g2_name, "gfl1_name": g1_name},
-                {"gfl1_no": info.get("g1no"), "predecessor_source": info.get("source")},
-            )
-            register_alias(eid, str(g2_name), "cn", "elmo_predecessors", 10)
-            if g1_name:
-                register_alias(eid, g1_name, "cn", "elmo_predecessors", 10)
-            for idx, nm in enumerate(info.get("names") or []):
-                lang = ("en", "cn", "ja", "ko")[idx] if idx < 4 else "other"
-                register_alias(eid, str(nm), lang, "elmo_predecessors", 3)
+    # 4) dolls.js（确保跨作同名/前身人形聚拢到同一 entity_id）
 
     dolls_path = elmo_data_dir / "dolls.js"
     dolls_seeded = 0

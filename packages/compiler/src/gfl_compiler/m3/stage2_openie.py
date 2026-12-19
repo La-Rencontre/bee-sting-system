@@ -21,9 +21,10 @@ from gfl_compiler.db.sqlite_store import (
     open_ledger_readonly,
     utc_now_iso,
 )
+from gfl_compiler.m3.llm_runner import JsonLlmRunner, OfflineBatchDeferredError
 from gfl_compiler.m3.telemetry import BudgetGuard, BudgetHardStopError, LiveStatusBoard
-from gfl_compiler.m3.vertex_client import VertexJsonRunner
 from gfl_compiler.text_hygiene import normalize_cjk_ocr_spaces
+from gfl_engine.ingest.hash_contract import compute_graph_node_hash
 
 OPENIE_PROMPT_VER = "s2_v1"
 MAX_CHUNKS_PER_BATCH = 12
@@ -76,10 +77,13 @@ def _build_hipporag_graph(
     triples_by_hash: dict[str, list[dict[str, Any]]],
     alias_lookup: dict[str, str],
     canon_names: dict[str, str],
+    out_dir: Path | None = None,
+    embed_model_id: str = "Qwen/Qwen3-Embedding-4B",
+    embed_dim: int = 1024,
 ) -> dict[str, Any]:
-    """严格单线程低负载构建 HippoRAG 2 二部图 + 概念关系图并导出 Parquet。"""
-    out_dir = repo_root / "cartridges" / "official_canon" / "hipporag"
-    out_dir.mkdir(parents=True, exist_ok=True)
+    """严格单线程低负载构建 HippoRAG 2 二部图 + 概念关系图，并写入工作态与统一 node_hash。"""
+    target_dir = Path(out_dir) if out_dir else (repo_root / "data" / "derived" / "hipporag")
+    target_dir.mkdir(parents=True, exist_ok=True)
 
     phrase_info: dict[str, dict[str, Any]] = {}
     triple_records: list[dict[str, Any]] = []
@@ -258,6 +262,15 @@ def _build_hipporag_graph(
         )
     all_nodes.extend(passage_nodes)
 
+    for nd in all_nodes:
+        nd["node_hash"] = compute_graph_node_hash(
+            node_id=str(nd.get("node_id") or ""),
+            node_type=str(nd.get("node_type") or ""),
+            label=normalize_cjk_ocr_spaces(str(nd.get("label") or "")),
+            embed_model_id=embed_model_id,
+            embed_dim=embed_dim,
+        )
+
     node_idx_map = {n["node_id"]: i for i, n in enumerate(all_nodes)}
     # 使用 igraph 校验图结构连通性（无向多跳支撑 PPR）
     g = ig.Graph(n=len(all_nodes), directed=False)
@@ -308,54 +321,93 @@ def _build_hipporag_graph(
         )[:0]
     )
 
-    pq.write_table(nodes_tbl, out_dir / "nodes.parquet")
-    pq.write_table(edges_tbl, out_dir / "edges.parquet")
-    pq.write_table(triples_tbl, out_dir / "triples.parquet")
+    pq.write_table(nodes_tbl, target_dir / "nodes.parquet")
+    pq.write_table(edges_tbl, target_dir / "edges.parquet")
+    pq.write_table(triples_tbl, target_dir / "triples.parquet")
 
     manifest = {
         "schema_version": "2.0",
         "built_at": utc_now_iso(),
+        "out_dir": str(target_dir.resolve()),
         "phrase_nodes": len(phrase_info),
         "passage_nodes": len(passage_nodes),
         "total_nodes": g.vcount(),
         "total_edges": g.ecount(),
         "triples_count": len(triple_records),
     }
-    (out_dir / "index_manifest.json").write_text(
+    (target_dir / "index_manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
     return manifest
 
 
+def _build_stage2_user_prompt(batch: dict[str, Any]) -> str:
+    ent_line = "、".join(batch["entity_names"]) or "（无预设实体，请直接使用规范中文名）"
+    lines = [
+        f"篇目：{batch['title_cn']}",
+        f"【已知规范实体名录】：{ent_line}",
+        "【待抽取切片】：",
+    ]
+    for c in batch["chunks"]:
+        lines.append(
+            f"--- chunk_id={c['chunk_id']} | section_title={c['section_title_cn']} ---\n"
+            f"{c['raw_text']}"
+        )
+    return "\n".join(lines)
+
+
 def run_stage2(
     *,
     repo_root: Path,
-    runner: VertexJsonRunner,
+    runner: JsonLlmRunner,
     budget: BudgetGuard,
     board: LiveStatusBoard,
     max_workers: int = 6,
+    dry_run: bool = False,
+    retry_missed: bool = True,
+    hipporag_out_dir: Path | None = None,
+    index_path: Path | None = None,
+    ledger_path: Path | None = None,
+    enrich_path: Path | None = None,
 ) -> dict[str, Any]:
-    """执行 Stage 2：canon_tier <= 25 高信噪比 OpenIE 抽取并单线程落盘 HippoRAG 2 图谱。"""
+    """执行 Stage 2：canon_tier <= 25 高信噪比 OpenIE 抽取并单线程落盘工作态 HippoRAG 2 图谱。"""
     board.reset_timer()
-    index_path = repo_root / "data" / "derived" / "index_p1.db"
-    ledger_path = repo_root / "data" / "ledger.db"
-    enrich_path = repo_root / "data" / "enrichments" / "enrichments.db"
-
-    init_enrichments_db(enrich_path, recreate=False).close()
-    econn = sqlite3.connect(str(enrich_path), check_same_thread=False)
-    econn.execute("PRAGMA journal_mode = WAL;")
+    eff_dry = bool(dry_run or getattr(runner, "dry_run", False))
+    index_path = (
+        Path(index_path) if index_path else (repo_root / "data" / "derived" / "index_p1.db")
+    )
+    ledger_path = Path(ledger_path) if ledger_path else (repo_root / "data" / "ledger.db")
+    enrich_path = (
+        Path(enrich_path)
+        if enrich_path
+        else (repo_root / "data" / "enrichments" / "enrichments.db")
+    )
 
     existing_triples: dict[str, list[dict[str, Any]]] = {}
-    for r_hash, p_raw in econn.execute(
-        "SELECT raw_hash, payload_json FROM llm_enrichments "
-        "WHERE task_type = 'openie_triples' AND prompt_ver = ?",
-        (OPENIE_PROMPT_VER,),
-    ).fetchall():
+    if enrich_path.exists():
+        ro_econn = sqlite3.connect(
+            f"file:{enrich_path.resolve().as_posix()}?mode=ro", uri=True
+        )
         try:
-            existing_triples[str(r_hash)] = json.loads(p_raw).get("triples") or []
-        except json.JSONDecodeError:
-            existing_triples[str(r_hash)] = []
+            has_le = (
+                ro_econn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='llm_enrichments'"
+                ).fetchone()
+                is not None
+            )
+            if has_le:
+                for r_hash, p_raw in ro_econn.execute(
+                    "SELECT raw_hash, payload_json FROM llm_enrichments "
+                    "WHERE task_type = 'openie_triples' AND prompt_ver = ?",
+                    (OPENIE_PROMPT_VER,),
+                ).fetchall():
+                    try:
+                        existing_triples[str(r_hash)] = json.loads(p_raw).get("triples") or []
+                    except json.JSONDecodeError:
+                        existing_triples[str(r_hash)] = []
+        finally:
+            ro_econn.close()
 
     with open_ledger_readonly(ledger_path) as lconn:
         canon_names: dict[str, str] = {}
@@ -476,41 +528,46 @@ def run_stage2(
         )
     )
 
+    if eff_dry:
+        est = runner.estimate_workload(
+            prompt_chars_list=[
+                len(OPENIE_SYSTEM_PROMPT) + len(_build_stage2_user_prompt(b))
+                for b in openie_batches
+            ],
+            chunk_counts=[len(b["chunks"]) for b in openie_batches],
+            avg_output_tokens_per_chunk=220,
+            repo_root=repo_root,
+        )
+        est["stage"] = "stage2_openie"
+        return est
+
+    init_enrichments_db(enrich_path, recreate=False).close()
+    econn = sqlite3.connect(str(enrich_path), check_same_thread=False)
+    econn.execute("PRAGMA journal_mode = WAL;")
+
     total_batches = len(openie_batches)
     db_lock = threading.Lock()
     warnings_list: list[str] = []
+    missed_chunk_ids: list[str] = []
     completed = 0
+    exported = 0
     failed = 0
 
-    def process_openie(batch: dict[str, Any]) -> None:
-        sub = batch["chunks"]
-        cids = [c["chunk_id"] for c in sub]
-        ent_line = "、".join(batch["entity_names"]) or "（无预设实体，请直接使用规范中文名）"
-        lines = [
-            f"篇目：{batch['title_cn']}",
-            f"【已知规范实体名录】：{ent_line}",
-            "【待抽取切片】：",
-        ]
-        for c in sub:
-            lines.append(
-                f"--- chunk_id={c['chunk_id']} | section_title={c['section_title_cn']} ---\n"
-                f"{c['raw_text']}"
-            )
-
-        parsed, used_model, _usage = runner.call_json(
-            stage="stage2_openie",
-            batch_id=batch["batch_id"],
-            system_prompt=OPENIE_SYSTEM_PROMPT,
-            user_prompt="\n".join(lines),
-            high_value=batch["high_value"],
-            max_output_tokens=min(16384, 6144 + 420 * len(sub)),
-            validator=lambda obj: _validate_openie_payload(cids, obj),
-        )
-        by_cid = {str(x["chunk_id"]): x.get("triples") or [] for x in parsed["chunks"]}
+    def _persist_openie_hits(
+        sub_chunks: list[dict[str, Any]],
+        by_cid: dict[str, list[dict[str, Any]]],
+        used_model: str,
+    ) -> list[dict[str, Any]]:
+        """仅写入模型明确返回的 chunk_id；严禁为漏返 chunk 写入 triples=[] 永久空缓存。"""
         ts = utc_now_iso()
+        missed_local: list[dict[str, Any]] = []
         with db_lock:
-            for c in sub:
-                tr_list = by_cid.get(c["chunk_id"], [])
+            for c in sub_chunks:
+                cid = c["chunk_id"]
+                if cid not in by_cid:
+                    missed_local.append(c)
+                    continue
+                tr_list = by_cid[cid]
                 existing_triples[c["raw_hash"]] = tr_list
                 emb_h = compute_embed_hash(
                     raw_hash=c["raw_hash"],
@@ -530,34 +587,92 @@ def run_stage2(
                         "openie_triples",
                         OPENIE_PROMPT_VER,
                         used_model,
-                        json.dumps(
-                            {"chunk_id": c["chunk_id"], "triples": tr_list}, ensure_ascii=False
-                        ),
+                        json.dumps({"chunk_id": cid, "triples": tr_list}, ensure_ascii=False),
                         emb_h,
                         ts,
                         ts,
                     ),
                 )
             econn.commit()
+        return missed_local
+
+    def process_openie(batch: dict[str, Any]) -> None:
+        sub = batch["chunks"]
+        cids = [c["chunk_id"] for c in sub]
+        parsed, used_model, _usage = runner.call_json(
+            stage="stage2_openie",
+            batch_id=batch["batch_id"],
+            system_prompt=OPENIE_SYSTEM_PROMPT,
+            user_prompt=_build_stage2_user_prompt(batch),
+            high_value=batch["high_value"],
+            max_output_tokens=min(16384, 6144 + 420 * len(sub)),
+            validator=lambda obj: _validate_openie_payload(cids, obj),
+        )
+        by_cid = {
+            str(x["chunk_id"]): (x.get("triples") or [])
+            for x in parsed["chunks"]
+            if isinstance(x, dict) and x.get("chunk_id")
+        }
+        missed = _persist_openie_hits(sub, by_cid, used_model)
+
+        # 对漏返切片尝试一次定向重试（仍漏返则绝不落空缓存，留待下次增量续跑）
+        if missed and retry_missed and budget.can_spend_more():
+            retry_batch = {
+                **batch,
+                "batch_id": f"{batch['batch_id']}:retry_missed",
+                "chunks": missed,
+            }
+            retry_cids = [c["chunk_id"] for c in missed]
+            try:
+                r_parsed, r_model, _ = runner.call_json(
+                    stage="stage2_openie_retry",
+                    batch_id=retry_batch["batch_id"],
+                    system_prompt=OPENIE_SYSTEM_PROMPT,
+                    user_prompt=_build_stage2_user_prompt(retry_batch),
+                    high_value=batch["high_value"],
+                    max_output_tokens=min(8192, 2048 + 420 * len(missed)),
+                    validator=lambda obj: _validate_openie_payload(retry_cids, obj),
+                )
+                r_by_cid = {
+                    str(x["chunk_id"]): (x.get("triples") or [])
+                    for x in r_parsed["chunks"]
+                    if isinstance(x, dict) and x.get("chunk_id")
+                }
+                missed = _persist_openie_hits(missed, r_by_cid, r_model)
+            except Exception as exc:
+                warnings_list.append(f"s2_retry_missed_fail {batch['batch_id']}: {exc}")
+
+        if missed:
+            with db_lock:
+                for mc in missed:
+                    missed_chunk_ids.append(mc["chunk_id"])
+                warnings_list.append(
+                    f"s2_missed_chunks {batch['batch_id']}: {[m['chunk_id'] for m in missed]}"
+                )
 
     board.update(
         stage="Stage 2 (OpenIE)",
         status="DEGRADED_SOFT_BUDGET" if budget.soft_downgraded else "RUNNING",
-        active_compute=f"Vertex {runner.primary_model} / fast={runner.fast_model}",
+        active_compute=f"{runner.backend_name} {runner.primary_model} / fast={runner.fast_model}",
         completed_batches=0,
         total_batches=total_batches,
         budget=budget,
     )
 
+    eff_workers = max(
+        1, min(int(max_workers), int(getattr(runner, "max_concurrency", max_workers)))
+    )
     hard_stopped = False
     if budget.can_spend_more() and openie_batches:
-        with ThreadPoolExecutor(max_workers=max(1, max_workers)) as pool:
+        with ThreadPoolExecutor(max_workers=eff_workers) as pool:
             futs = {pool.submit(process_openie, b): b for b in openie_batches}
             for fut in as_completed(futs):
                 b = futs[fut]
                 try:
                     fut.result()
                     completed += 1
+                except OfflineBatchDeferredError:
+                    exported += 1
                 except BudgetHardStopError:
                     hard_stopped = True
                 except Exception as exc:
@@ -565,8 +680,10 @@ def run_stage2(
                     warnings_list.append(f"s2_fail {b['batch_id']}: {exc}")
 
                 if (completed + failed) % 50 == 0:
-                    if budget.total_cost_usd >= 95.0 and not budget.soft_downgraded:
-                        budget.activate_soft_downgrade("midrun_spend_ge_95_usd")
+                    if budget.total_cost_usd >= budget.soft_usd and not budget.soft_downgraded:
+                        budget.activate_soft_downgrade(
+                            f"midrun_spend_ge_{budget.soft_usd:.2f}_usd"
+                        )
                     board.update(
                         stage="Stage 2 (OpenIE)",
                         status=(
@@ -574,28 +691,38 @@ def run_stage2(
                             if not budget.can_spend_more()
                             else ("DEGRADED_SOFT_BUDGET" if budget.soft_downgraded else "RUNNING")
                         ),
-                        active_compute=f"Vertex {runner.primary_model} / fast={runner.fast_model}",
+                        active_compute=(
+                            f"{runner.backend_name} {runner.primary_model} / "
+                            f"fast={runner.fast_model}"
+                        ),
                         completed_batches=completed,
                         total_batches=total_batches,
                         budget=budget,
-                        extra={"failed_batches": failed},
+                        extra={"failed_batches": failed, "missed_chunks": len(missed_chunk_ids)},
                         warnings=warnings_list,
                     )
 
     econn.close()
 
-    # 单线程低负载构建 HippoRAG 2 图谱（不占满多核 CPU）
-    graph_stats = _build_hipporag_graph(
-        repo_root=repo_root,
-        chunks_meta=chunks_meta,
-        triples_by_hash=existing_triples,
-        alias_lookup=alias_lookup,
-        canon_names=canon_names,
-    )
+    # 若处于离线批处理导出阶段且无本轮完成批次，则跳过重建图谱，等待响应回灌后再建图
+    graph_stats: dict[str, Any]
+    if exported > 0 and completed == 0:
+        graph_stats = {"skipped": True, "reason": "offline_batch_exported"}
+    else:
+        graph_stats = _build_hipporag_graph(
+            repo_root=repo_root,
+            chunks_meta=chunks_meta,
+            triples_by_hash=existing_triples,
+            alias_lookup=alias_lookup,
+            canon_names=canon_names,
+            out_dir=hipporag_out_dir,
+        )
     res = {
         "total_openie_batches": total_batches,
         "completed_batches": completed,
+        "exported_batches": exported,
         "failed_batches": failed,
+        "missed_chunk_ids": sorted(missed_chunk_ids),
         "hard_stopped": hard_stopped or not budget.can_spend_more(),
         "graph": graph_stats,
     }

@@ -2,7 +2,7 @@
 bound_schema_version: 2.0
 bound_ledger_seq_id: 26
 bound_tag_registry_version: 2.0
-skeleton_built_ver: 2026.12.08-wo11
+skeleton_built_ver: 2026.12.19-wo11
 -->
 
 # AGENTS.md — 《少女前线》高可信考据全局静态缓存骨架
@@ -312,16 +312,16 @@ skeleton_built_ver: 2026.12.08-wo11
 
 ---
 
-## 板块 E：FastMCP 7 工具拓扑、Agentic RAG 路由速查与会话卫生
+## 板块 E：FastMCP 工具拓扑、Agentic RAG 路由速查与会话卫生
 
-### E.1 7 个正交标准工具（严禁越权绕过）
-1. `resolve_entities(names)`：跨作角色/阵营/术语归一化，返回等价组 `equivalent_entity_ids`、`merged_into_entity_id` 与 `dossier_docs`。
-2. `browse_catalog(axis, node_id?, work?, node_level?, entity_id?, year_min?, year_max?, limit?)`：沿 `work`（支持 `doc`/`section` 聚合真实 M3 `summary_cn`）、`entity`（自动并联等价组）、`time`（1905–2112 编年）浏览导航节点。
-3. `search_lore(query, mode?, query_intent?, works?, entity_ids?, spaces?, canon_max_tier?, year_min?, year_max?, limit?, max_tokens?)`：多空间三支柱检索与 `query_intent`（`auto`/`factual_detail`/`macro_summary`/`entity_relation`/`cross_lingual`）自适应加权与 `config/gfl_glossary.yaml` 扩展；输出 `bonus_signals.graph_paths` 与 `facets["lore.graph_paths"]`（`bonus_signals <= 200 Token`）。
-4. `fetch_context(record_id, before_lines?, after_lines?, include_translations?, max_tokens?)`：按 `record_id` 回溯前后台词、选项、多语对照、CG 指针与热覆写标签；VLM 情报图同步返回结构化 **`media_asset_detail`**。
-5. `inspect_tag_registry(tag_keys?, namespace?, space_id?)`：OOP 运行时字典，查阅标签释义、合法值与处置规则。
-6. `list_open_cases(status?, entity_id?, limit?)`：只读检索旁挂悬案观察簿（自动并联等价组）。
-7. `propose_mutation(op_type, target_store, payload, rationale, idempotency_key)`：**唯一隔离写口**，写入 `staging.db` 并执行冲突体检（文档级 CRUD 提案前须先调用只读 `preview_ingest_mutation` 预检并经用户确认），经 `gfl-admin review` 批准方生效。
+### E.1 标准工具集（严禁越权绕过）
+1. `resolve_entities` / `browse_catalog`：跨作别名归一化（自动等价展开）与 `work`/`entity`/`time` 三轴目录浏览。
+2. `brief_lore` / `search_lore`：一阶按年宏观简报 + 多空间三支柱检索、`similar` 跳跃与 `query_intent` 加权（`bonus_signals ≤ 200 Token`）。
+3. `fetch_context`：按 `record_id` 或起止区间回溯原话、多语对照、CG 指针与 `media_asset_detail`。
+4. `inspect_tag_registry` / `list_open_cases`：OOP 运行时标签字典与旁挂悬案簿。
+5. `search_media` / `fetch_media_asset`：立绘、剧情 CG 与 53 张态势图检索及预览导出。
+6. `fetch_web_page` / `interact_web_page`：唯一指定外部网页深读与标尺图交互（禁宿主 `web_fetch`）。
+7. `preview_ingest_mutation` → `propose_mutation`：只读预检与**唯一隔离写口**（写入 `staging.db`，经 `gfl-admin review` 批准生效）。
 
 ### E.2 Agentic RAG 场景 → 推荐工具与 `query_intent` 速查表
 | 考据问题类型 | 推荐首调工具序列 | 首选 `mode` / `query_intent` 与注意事项 |

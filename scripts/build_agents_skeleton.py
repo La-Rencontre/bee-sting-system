@@ -615,6 +615,11 @@ def build_agents_markdown(
             "| --- | --- | --- | --- |\n" + "\n".join(rows_md)
         )
 
+    dyn_chronicle = _load_dynamic_chronicle_additions(cartridge_dir / "ledger.db")
+    dyn_chronicle_block = ""
+    if dyn_chronicle:
+        dyn_chronicle_block = "\n\n#### 增量更新编年补录（三轴动态吸收）\n" + "\n".join(dyn_chronicle)
+
     doc = f"""<!-- GFL_SKELETON_META
 bound_schema_version: {schema_ver}
 bound_ledger_seq_id: {max_seq_id}
@@ -745,7 +750,7 @@ skeleton_built_ver: {ver_tag}
 #### 时代六：南极联邦浮现与两次罗南战争（2078–2112）
 - **2078–2088**：**南极联邦（AU）**浮现并启动**“三女神计划”**（2078）；2084 蒙德在加维鲁实验室初遇洁芙缇；2085 罗南决裂冻结计划；2088.1.6 **华沙事件**爆发伯劳灾难并遭热压弹摧毁。
 - **2089–2097（第一次罗南战争与《逆向坍塌：面包房行动》）**：2089.9“斩蛇”开战；**2092.12** 北高加索爆发**“面包房行动”**（TASA 特工蒙德护送洁芙缇穿越红区、斯克梅特基地与狐狸小队，在回溯时间线、诺耶露/黎格、MID 与贝利亚博弈中突围）；2094.7“火绒草”停火，2097 支线完成抗伯劳血清。
-- **2112**：蛰伏积怨引爆**第二次罗南战争**。
+- **2112**：蛰伏积怨引爆**第二次罗南战争**。{dyn_chronicle_block}
 
 ---
 
@@ -757,16 +762,16 @@ skeleton_built_ver: {ver_tag}
 
 ---
 
-## 板块 E：FastMCP 7 工具拓扑、Agentic RAG 路由速查与会话卫生
+## 板块 E：FastMCP 工具拓扑、Agentic RAG 路由速查与会话卫生
 
-### E.1 7 个正交标准工具（严禁越权绕过）
-1. `resolve_entities(names)`：跨作角色/阵营/术语归一化，返回等价组 `equivalent_entity_ids`、`merged_into_entity_id` 与 `dossier_docs`。
-2. `browse_catalog(axis, node_id?, work?, node_level?, entity_id?, year_min?, year_max?, limit?)`：沿 `work`（支持 `doc`/`section` 聚合真实 M3 `summary_cn`）、`entity`（自动并联等价组）、`time`（1905–2112 编年）浏览导航节点。
-3. `search_lore(query, mode?, query_intent?, works?, entity_ids?, spaces?, canon_max_tier?, year_min?, year_max?, limit?, max_tokens?)`：多空间三支柱检索与 `query_intent`（`auto`/`factual_detail`/`macro_summary`/`entity_relation`/`cross_lingual`）自适应加权与 `config/gfl_glossary.yaml` 扩展；输出 `bonus_signals.graph_paths` 与 `facets["lore.graph_paths"]`（`bonus_signals <= 200 Token`）。
-4. `fetch_context(record_id, before_lines?, after_lines?, include_translations?, max_tokens?)`：按 `record_id` 回溯前后台词、选项、多语对照、CG 指针与热覆写标签；VLM 情报图同步返回结构化 **`media_asset_detail`**。
-5. `inspect_tag_registry(tag_keys?, namespace?, space_id?)`：OOP 运行时字典，查阅标签释义、合法值与处置规则。
-6. `list_open_cases(status?, entity_id?, limit?)`：只读检索旁挂悬案观察簿（自动并联等价组）。
-7. `propose_mutation(op_type, target_store, payload, rationale, idempotency_key)`：**唯一隔离写口**，写入 `staging.db` 并执行冲突体检（文档级 CRUD 提案前须先调用只读 `preview_ingest_mutation` 预检并经用户确认），经 `gfl-admin review` 批准方生效。
+### E.1 标准工具集（严禁越权绕过）
+1. `resolve_entities` / `browse_catalog`：跨作别名归一化（自动等价展开）与 `work`/`entity`/`time` 三轴目录浏览。
+2. `brief_lore` / `search_lore`：一阶按年宏观简报 + 多空间三支柱检索、`similar` 跳跃与 `query_intent` 加权（`bonus_signals ≤ 200 Token`）。
+3. `fetch_context`：按 `record_id` 或起止区间回溯原话、多语对照、CG 指针与 `media_asset_detail`。
+4. `inspect_tag_registry` / `list_open_cases`：OOP 运行时标签字典与旁挂悬案簿。
+5. `search_media` / `fetch_media_asset`：立绘、剧情 CG 与 53 张态势图检索及预览导出。
+6. `fetch_web_page` / `interact_web_page`：唯一指定外部网页深读与标尺图交互（禁宿主 `web_fetch`）。
+7. `preview_ingest_mutation` → `propose_mutation`：只读预检与**唯一隔离写口**（写入 `staging.db`，经 `gfl-admin review` 批准生效）。
 
 ### E.2 Agentic RAG 场景 → 推荐工具与 `query_intent` 速查表
 | 考据问题类型 | 推荐首调工具序列 | 首选 `mode` / `query_intent` 与注意事项 |
@@ -781,6 +786,50 @@ skeleton_built_ver: {ver_tag}
 - **版本漂移警报（`skeleton_drift_warning`）**：底账或标签表升版导致落后于 `GFL_SKELETON_META` 时，`bonus_signals.skeleton_drift_warning` 将提示重跑 `scripts/build_agents_skeleton.py`。
 """
     return doc
+
+
+def _load_dynamic_chronicle_additions(ledger_path: Path) -> list[str]:
+    """从 ledger.db 的三轴增量 timeline_refs 与 documents.meta_json 吸收新增活动编年条目。"""
+    if not ledger_path.exists():
+        return []
+    entries: list[str] = []
+    seen_ids: set[str] = set()
+    with open_sqlite_readonly(ledger_path) as conn:
+        has_tl = (
+            conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='timeline_refs'"
+            ).fetchone()
+            is not None
+        )
+        if has_tl:
+            for ref_id, title, sy, ey, desc in conn.execute(
+                "SELECT ref_id, title, start_year, end_year, description FROM timeline_refs "
+                "WHERE ref_source = 'three_axis_llm' ORDER BY COALESCE(start_year, 9999), ref_id"
+            ).fetchall():
+                if not str(desc or "").strip():
+                    continue
+                seen_ids.add(str(ref_id))
+                yr_tag = (
+                    f"{sy}–{ey}"
+                    if isinstance(sy, int) and isinstance(ey, int) and sy != ey
+                    else (str(sy) if isinstance(sy, int) else "待定")
+                )
+                entries.append(f"- **{yr_tag}（{title}）**：{str(desc).strip()[:160]}")
+
+        for did, title_cn, meta_raw in conn.execute(
+            "SELECT doc_id, title_cn, meta_json FROM documents WHERE status = 'active' "
+            "ORDER BY doc_id"
+        ).fetchall():
+            if f"tl:three_axis:{did}" in seen_ids:
+                continue
+            try:
+                mobj = json.loads(meta_raw or "{}")
+            except json.JSONDecodeError:
+                continue
+            if isinstance(mobj, dict) and str(mobj.get("chronicle_summary_cn") or "").strip():
+                csum = str(mobj["chronicle_summary_cn"]).strip()[:160]
+                entries.append(f"- **新增（{title_cn} / `{did}`）**：{csum}")
+    return entries[:12]
 
 
 def _fmt_int(val: int) -> str:
@@ -840,13 +889,16 @@ def main() -> None:
     parser.add_argument("--cartridge-dir", type=Path, default=DEFAULT_CARTRIDGE_DIR)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--built-ver", type=str, default=None)
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="只读校验现有 AGENTS.md 是否合规且无漂移（不写盘）",
+    )
     args = parser.parse_args()
 
     md = build_agents_markdown(cartridge_dir=args.cartridge_dir, built_ver=args.built_ver)
     metrics = validate_agents_skeleton(md)
-    args.output.write_text(md, encoding="utf-8", newline="\n")
-    print(json.dumps({"output": str(args.output), **metrics}, ensure_ascii=False, indent=2))
-    if not (
+    ok_metrics = bool(
         metrics["within_token_target"]
         and metrics["within_token_limit"]
         and metrics["no_legacy_l_abbr"]
@@ -856,7 +908,43 @@ def main() -> None:
         and metrics["no_b6_truncation"]
         and metrics["no_noylu_liga_mixup"]
         and metrics["no_d5_noise_aliases"]
-    ):
+    )
+    if args.check:
+        exists = args.output.is_file()
+        cur_text = args.output.read_text(encoding="utf-8") if exists else ""
+        cur_metrics = validate_agents_skeleton(cur_text) if exists else {}
+        cur_ok = bool(
+            exists
+            and cur_metrics.get("within_token_target")
+            and cur_metrics.get("no_legacy_l_abbr")
+            and cur_metrics.get("no_hardcoded_tag_enum")
+            and cur_metrics.get("has_2062_2064_chronicle")
+            and cur_metrics.get("has_core_gun_aliases")
+            and cur_metrics.get("no_b6_truncation")
+            and cur_metrics.get("no_noylu_liga_mixup")
+            and cur_metrics.get("no_d5_noise_aliases")
+        )
+        print(
+            json.dumps(
+                {
+                    "check_only": True,
+                    "output": str(args.output),
+                    "exists": exists,
+                    "current_valid": cur_ok,
+                    "fresh_valid": ok_metrics,
+                    "current_metrics": cur_metrics,
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        if not (cur_ok and ok_metrics):
+            raise SystemExit(1)
+        return
+
+    args.output.write_text(md, encoding="utf-8", newline="\n")
+    print(json.dumps({"output": str(args.output), **metrics}, ensure_ascii=False, indent=2))
+    if not ok_metrics:
         raise SystemExit(1)
 
 

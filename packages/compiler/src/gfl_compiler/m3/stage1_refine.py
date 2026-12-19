@@ -18,8 +18,8 @@ from gfl_compiler.db.sqlite_store import (
     upsert_tag_assertion,
     utc_now_iso,
 )
+from gfl_compiler.m3.llm_runner import JsonLlmRunner, OfflineBatchDeferredError
 from gfl_compiler.m3.telemetry import BudgetGuard, BudgetHardStopError, LiveStatusBoard
-from gfl_compiler.m3.vertex_client import VertexJsonRunner
 
 PROMPT_VER = "s1_v1"
 MAX_CHUNKS_PER_BATCH = 12
@@ -104,31 +104,108 @@ def _validate_stage1_payload(expected_cids: list[str], payload: dict[str, Any]) 
             raise ValueError(f"存在空 context_prefix 或 summary_cn: {x.get('chunk_id')}")
 
 
+def _merge_section_summary_values(
+    old_sum: str,
+    old_ymin: int | None,
+    old_ymax: int | None,
+    old_yev: str | None,
+    new_sum: str,
+    new_ymin: int | None,
+    new_ymax: int | None,
+    new_yev: str | None,
+) -> tuple[str, int | None, int | None, str | None]:
+    """跨 batch 合并同 section_id 的章节摘要与年份证据，防止后批覆写前批。"""
+    s_old = (old_sum or "").strip()
+    s_new = (new_sum or "").strip()
+    if not s_old:
+        merged_sum = s_new
+    elif not s_new or s_new in s_old:
+        merged_sum = s_old
+    elif s_old in s_new:
+        merged_sum = s_new
+    else:
+        merged_sum = f"{s_old}；{s_new}"[:500]
+
+    mins = [v for v in (old_ymin, new_ymin) if isinstance(v, int)]
+    maxs = [v for v in (old_ymax, new_ymax) if isinstance(v, int)]
+    merged_ymin = min(mins) if mins else None
+    merged_ymax = max(maxs) if maxs else merged_ymin
+
+    ev_parts: list[str] = []
+    for raw_ev in (old_yev, new_yev):
+        for seg in str(raw_ev or "").split(" | "):
+            seg_c = seg.strip()
+            if seg_c and seg_c not in ev_parts:
+                ev_parts.append(seg_c)
+    merged_yev = " | ".join(ev_parts)[:400] if ev_parts else None
+    return merged_sum, merged_ymin, merged_ymax, merged_yev
+
+
+def _build_stage1_user_prompt(batch: dict[str, Any]) -> str:
+    lines = [
+        f"作品：{batch['work']} | 体裁：{batch['doc_type']} | 信源Tier：{batch['canon_tier']}",
+        f"篇目：{batch['title_cn']}",
+    ]
+    if batch["prev_hint"]:
+        lines.append(f"【前情衔接参考】：{batch['prev_hint']}")
+    lines.append("【待精炼切片列表】：")
+    for c in batch["chunks"]:
+        lines.append(
+            f"--- chunk_id={c['chunk_id']} | section_id={c['section_id']} | "
+            f"section_title={c['section_title_cn']} (lang={c['lang_primary']}) ---\n"
+            f"{c['raw_text']}"
+        )
+    return "\n".join(lines)
+
+
 def run_stage1(
     *,
     repo_root: Path,
-    runner: VertexJsonRunner,
+    runner: JsonLlmRunner,
     budget: BudgetGuard,
     board: LiveStatusBoard,
     max_workers: int = 6,
+    dry_run: bool = False,
+    index_path: Path | None = None,
+    enrich_path: Path | None = None,
+    ledger_path: Path | None = None,
 ) -> dict[str, Any]:
-    """执行 Stage 1：确定性零成本模板 + 3 册自动冒烟自检 + 全量章级 Vertex 精炼。"""
+    """执行 Stage 1：确定性零成本模板 + 3 册自动冒烟自检 + 全量章级 LLM 精炼。"""
     board.reset_timer()
-    index_path = repo_root / "data" / "derived" / "index_p1.db"
-    enrich_path = repo_root / "data" / "enrichments" / "enrichments.db"
-    ledger_path = repo_root / "data" / "ledger.db"
+    eff_dry = bool(dry_run or getattr(runner, "dry_run", False))
+    index_path = (
+        Path(index_path) if index_path else (repo_root / "data" / "derived" / "index_p1.db")
+    )
+    enrich_path = (
+        Path(enrich_path)
+        if enrich_path
+        else (repo_root / "data" / "enrichments" / "enrichments.db")
+    )
+    ledger_path = Path(ledger_path) if ledger_path else (repo_root / "data" / "ledger.db")
 
-    init_enrichments_db(enrich_path, recreate=False).close()
-    econn = sqlite3.connect(str(enrich_path), check_same_thread=False)
-    econn.execute("PRAGMA journal_mode = WAL;")
-    done_hashes = {
-        str(r[0])
-        for r in econn.execute(
-            "SELECT raw_hash FROM llm_enrichments "
-            "WHERE task_type = 'chunk_refine' AND prompt_ver = ?",
-            (PROMPT_VER,),
-        ).fetchall()
-    }
+    done_hashes: set[str] = set()
+    if enrich_path.exists():
+        ro_econn = sqlite3.connect(
+            f"file:{enrich_path.resolve().as_posix()}?mode=ro", uri=True
+        )
+        try:
+            has_le = (
+                ro_econn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='llm_enrichments'"
+                ).fetchone()
+                is not None
+            )
+            if has_le:
+                done_hashes = {
+                    str(r[0])
+                    for r in ro_econn.execute(
+                        "SELECT raw_hash FROM llm_enrichments "
+                        "WHERE task_type = 'chunk_refine' AND prompt_ver = ?",
+                        (PROMPT_VER,),
+                    ).fetchall()
+                }
+        finally:
+            ro_econn.close()
 
     iconn = sqlite3.connect(f"file:{index_path.resolve().as_posix()}?mode=ro", uri=True)
     try:
@@ -176,7 +253,75 @@ def run_stage1(
         else:
             llm_sections[(str(did), str(sid))].append(item)
 
-    # 1) 确定性零成本模板落盘
+    # 1) 提前组装 LLM 批处理列表，便于 dry_run 零写入即刻返回成本预估
+    grouped_docs: dict[tuple[str, bool], list[dict[str, Any]]] = defaultdict(list)
+    for (_did, _sid), sec_chunks in llm_sections.items():
+        sec_chunks.sort(key=lambda x: x["chunk_order"])
+        for c in sec_chunks:
+            hv = _is_high_value_batch(c["doc_id"], c["work"], c["doc_type"], c["canon_tier"])
+            grouped_docs[(c["doc_id"], hv)].append(c)
+
+    all_batches: list[dict[str, Any]] = []
+    for (did, high_val), doc_chunks in sorted(grouped_docs.items()):
+        doc_chunks.sort(key=lambda x: (x["section_id"], x["chunk_order"]))
+        pending_chunks = [c for c in doc_chunks if c["raw_hash"] not in done_hashes]
+        idx = 0
+        b_idx = 0
+        while idx < len(pending_chunks):
+            sub: list[dict[str, Any]] = []
+            char_acc = 0
+            while idx < len(pending_chunks):
+                c = pending_chunks[idx]
+                c_chars = len(c["raw_text"]) + 120
+                if sub and (
+                    len(sub) >= MAX_CHUNKS_PER_BATCH or char_acc + c_chars > MAX_CHARS_PER_BATCH
+                ):
+                    break
+                sub.append(c)
+                char_acc += c_chars
+                idx += 1
+
+            first = sub[0]
+            prev_hint = ""
+            # 若本批首个切片在原 doc 中紧接前一个同章切片，则注入 200 字前情衔接
+            pos_in_doc = doc_chunks.index(first)
+            if pos_in_doc > 0 and doc_chunks[pos_in_doc - 1]["section_id"] == first["section_id"]:
+                prev_hint = doc_chunks[pos_in_doc - 1]["raw_text"][-200:].strip()
+
+            all_batches.append(
+                {
+                    "batch_id": f"s1:{did}:{'hv' if high_val else 'std'}:b{b_idx:03d}",
+                    "doc_id": did,
+                    "work": first["work"],
+                    "doc_type": first["doc_type"],
+                    "canon_tier": first["canon_tier"],
+                    "title_cn": first["title_cn"],
+                    "high_value": high_val,
+                    "prev_hint": prev_hint,
+                    "chunks": sub,
+                }
+            )
+            b_idx += 1
+
+    pending_rule_count = sum(1 for ch in rule_chunks if ch["raw_hash"] not in done_hashes)
+    if eff_dry:
+        est = runner.estimate_workload(
+            prompt_chars_list=[
+                len(STAGE1_SYSTEM_PROMPT) + len(_build_stage1_user_prompt(b)) for b in all_batches
+            ],
+            chunk_counts=[len(b["chunks"]) for b in all_batches],
+            avg_output_tokens_per_chunk=160,
+            repo_root=repo_root,
+        )
+        est["stage"] = "stage1_refine"
+        est["rule_chunks_pending"] = pending_rule_count
+        return est
+
+    init_enrichments_db(enrich_path, recreate=False).close()
+    econn = sqlite3.connect(str(enrich_path), check_same_thread=False)
+    econn.execute("PRAGMA journal_mode = WAL;")
+
+    # 2) 确定性零成本模板落盘
     now = utc_now_iso()
     rule_written = 0
     for ch in rule_chunks:
@@ -238,80 +383,18 @@ def run_stage1(
         rule_written += 1
     econn.commit()
 
-    # 2) 构建多章打包批处理任务（同 (doc_id, high_value) 按 (section_id, chunk_order) 连续打包）
-    grouped_docs: dict[tuple[str, bool], list[dict[str, Any]]] = defaultdict(list)
-    for (_did, _sid), sec_chunks in llm_sections.items():
-        sec_chunks.sort(key=lambda x: x["chunk_order"])
-        for c in sec_chunks:
-            hv = _is_high_value_batch(c["doc_id"], c["work"], c["doc_type"], c["canon_tier"])
-            grouped_docs[(c["doc_id"], hv)].append(c)
-
-    all_batches: list[dict[str, Any]] = []
-    for (did, high_val), doc_chunks in sorted(grouped_docs.items()):
-        doc_chunks.sort(key=lambda x: (x["section_id"], x["chunk_order"]))
-        pending_chunks = [c for c in doc_chunks if c["raw_hash"] not in done_hashes]
-        idx = 0
-        b_idx = 0
-        while idx < len(pending_chunks):
-            sub: list[dict[str, Any]] = []
-            char_acc = 0
-            while idx < len(pending_chunks):
-                c = pending_chunks[idx]
-                c_chars = len(c["raw_text"]) + 120
-                if sub and (
-                    len(sub) >= MAX_CHUNKS_PER_BATCH or char_acc + c_chars > MAX_CHARS_PER_BATCH
-                ):
-                    break
-                sub.append(c)
-                char_acc += c_chars
-                idx += 1
-
-            first = sub[0]
-            prev_hint = ""
-            # 若本批首个切片在原 doc 中紧接前一个同章切片，则注入 200 字前情衔接
-            pos_in_doc = doc_chunks.index(first)
-            if pos_in_doc > 0 and doc_chunks[pos_in_doc - 1]["section_id"] == first["section_id"]:
-                prev_hint = doc_chunks[pos_in_doc - 1]["raw_text"][-200:].strip()
-
-            all_batches.append(
-                {
-                    "batch_id": f"s1:{did}:{'hv' if high_val else 'std'}:b{b_idx:03d}",
-                    "doc_id": did,
-                    "work": first["work"],
-                    "doc_type": first["doc_type"],
-                    "canon_tier": first["canon_tier"],
-                    "title_cn": first["title_cn"],
-                    "high_value": high_val,
-                    "prev_hint": prev_hint,
-                    "chunks": sub,
-                }
-            )
-            b_idx += 1
-
     total_batches = len(all_batches)
     db_lock = threading.Lock()
     warnings_list: list[str] = []
     completed_batches = 0
+    exported_batches = 0
     failed_batches = 0
     smoke_stats: dict[str, Any] = {}
 
     def process_batch(batch: dict[str, Any]) -> dict[str, Any]:
         sub_chunks = batch["chunks"]
         cids = [c["chunk_id"] for c in sub_chunks]
-        lines = [
-            f"作品：{batch['work']} | 体裁：{batch['doc_type']} | 信源Tier：{batch['canon_tier']}",
-            f"篇目：{batch['title_cn']}",
-        ]
-        if batch["prev_hint"]:
-            lines.append(f"【前情衔接参考】：{batch['prev_hint']}")
-        lines.append("【待精炼切片列表】：")
-        for c in sub_chunks:
-            lines.append(
-                f"--- chunk_id={c['chunk_id']} | section_id={c['section_id']} | "
-                f"section_title={c['section_title_cn']} (lang={c['lang_primary']}) ---\n"
-                f"{c['raw_text']}"
-            )
-        user_prompt = "\n".join(lines)
+        user_prompt = _build_stage1_user_prompt(batch)
 
         parsed, used_model, usage = runner.call_json(
             stage="stage1_refine",
@@ -417,6 +500,25 @@ def run_stage1(
                     ),
                 )
             for sid, (s_sum, y_min, y_max, y_ev) in sec_resolved.items():
+                prev_row = econn.execute(
+                    """
+                    SELECT summary_cn, story_year_min, story_year_max, year_evidence
+                    FROM section_doc_summaries
+                    WHERE target_level = 'section' AND target_id = ? AND prompt_ver = ?
+                    """,
+                    (sid, PROMPT_VER),
+                ).fetchone()
+                if prev_row is not None:
+                    s_sum, y_min, y_max, y_ev = _merge_section_summary_values(
+                        str(prev_row[0] or ""),
+                        prev_row[1] if isinstance(prev_row[1], int) else None,
+                        prev_row[2] if isinstance(prev_row[2], int) else None,
+                        str(prev_row[3]) if prev_row[3] is not None else None,
+                        s_sum,
+                        y_min,
+                        y_max,
+                        y_ev,
+                    )
                 econn.execute(
                     """
                     INSERT OR REPLACE INTO section_doc_summaries (
@@ -474,6 +576,8 @@ def run_stage1(
                     smoke_ok += 1
                     completed_batches += 1
                     smoke_cost += float(res["usage"].get("cost_usd", 0.0))
+                except OfflineBatchDeferredError:
+                    exported_batches += 1
                 except BudgetHardStopError:
                     break
                 except Exception as exc:
@@ -514,16 +618,21 @@ def run_stage1(
             warnings=warnings_list,
         )
 
-    # 4) 全量并发执行剩余批次（max_workers=6）
+    # 4) 全量并发执行剩余批次（按 runner.max_concurrency 上限控制）
+    eff_workers = max(
+        1, min(int(max_workers), int(getattr(runner, "max_concurrency", max_workers)))
+    )
     hard_stopped = False
     if budget.can_spend_more() and remaining_batches:
-        with ThreadPoolExecutor(max_workers=max(1, max_workers)) as pool:
+        with ThreadPoolExecutor(max_workers=eff_workers) as pool:
             futs = {pool.submit(process_batch, b): b for b in remaining_batches}
             for fut in as_completed(futs):
                 b = futs[fut]
                 try:
                     fut.result()
                     completed_batches += 1
+                except OfflineBatchDeferredError:
+                    exported_batches += 1
                 except BudgetHardStopError:
                     hard_stopped = True
                 except Exception as exc:
@@ -531,8 +640,10 @@ def run_stage1(
                     warnings_list.append(f"s1_fail {b['batch_id']}: {exc}")
 
                 if (completed_batches + failed_batches) % 50 == 0:
-                    if budget.total_cost_usd >= 95.0 and not budget.soft_downgraded:
-                        budget.activate_soft_downgrade("midrun_spend_ge_95_usd")
+                    if budget.total_cost_usd >= budget.soft_usd and not budget.soft_downgraded:
+                        budget.activate_soft_downgrade(
+                            f"midrun_spend_ge_{budget.soft_usd:.2f}_usd"
+                        )
                     board.update(
                         stage="Stage 1 (Full Run)",
                         status=(
@@ -644,6 +755,7 @@ def run_stage1(
         "rule_written": rule_written,
         "total_llm_batches": total_batches,
         "completed_batches": completed_batches,
+        "exported_batches": exported_batches,
         "failed_batches": failed_batches,
         "inferred_year_docs": inferred_year_docs,
         "hard_stopped": hard_stopped or not budget.can_spend_more(),

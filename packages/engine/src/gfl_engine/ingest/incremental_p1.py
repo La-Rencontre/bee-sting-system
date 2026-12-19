@@ -30,9 +30,11 @@ from gfl_engine.ingest.space_schema import (
 from gfl_engine.ingest.space_schema import (
     _build_entity_matchers,
     _chunk_units_for_section,
+    _doc_sort_key,
     _jieba_seg,
     _load_active_assertions,
     _load_enrichments_cache,
+    _load_section_doc_summaries,
     _sync_tag_registry_to_index,
     append_changelog,
     compute_embed_hash,
@@ -635,6 +637,8 @@ def _reproject_single_doc(
     sec_assertions: dict[str, dict[str, Any]],
     unit_assertions: dict[str, dict[str, Any]],
     enrich_cache: dict[str, dict[str, Any]],
+    section_summaries: dict[str, dict[str, Any]] | None = None,
+    doc_summaries: dict[str, dict[str, Any]] | None = None,
 ) -> tuple[list[str], list[str], list[str], list[str]]:
     """仅对单个 doc_id 执行局部 index_p1 重投；若文档已删除则返回清空集合。"""
     old_cids, old_sids = _delete_doc_projection(iconn, doc_id)
@@ -728,7 +732,10 @@ def _reproject_single_doc(
         except json.JSONDecodeError:
             sec_meta = {}
         cg_refs = sec_meta.get("cg_refs") or []
-        sec_summary = str(sec_meta.get("summary_cn") or "").strip()
+        m3_sec = (section_summaries or {}).get(sec_id) or {}
+        sec_summary = str(sec_meta.get("summary_cn") or m3_sec.get("summary_cn") or "").strip()
+        m3_sec_ymin = m3_sec.get("story_year_min")
+        m3_sec_ymax = m3_sec.get("story_year_max")
 
         sub_groups: dict[int, list[dict[str, Any]]] = defaultdict(list)
         for u in sec_units:
@@ -753,10 +760,21 @@ def _reproject_single_doc(
                 )
                 cached_enr = enrich_cache.get(raw_hash)
                 fts_text = normalize_cjk_ocr_spaces(ch["raw_text"])
+                enr_ctx = (
+                    normalize_cjk_ocr_spaces(str(cached_enr.get("context_prefix") or ""))
+                    if cached_enr
+                    else ""
+                )
+                enr_sum = (
+                    normalize_cjk_ocr_spaces(str(cached_enr.get("chunk_summary") or ""))
+                    if cached_enr
+                    else ""
+                )
                 if cached_enr and cached_enr.get("jieba_tokens"):
                     body_seg = normalize_cjk_ocr_spaces(cached_enr["jieba_tokens"])
                 else:
-                    body_seg = _jieba_seg(fts_text)
+                    fts_src = " ".join(p for p in (enr_ctx, enr_sum, fts_text) if p)
+                    body_seg = _jieba_seg(fts_src)
 
                 if cached_enr:
                     embed_hash = compute_embed_hash(
@@ -796,12 +814,16 @@ def _reproject_single_doc(
                     "core.lang_primary": lang_primary,
                     "core.is_primary_in_family": is_primary,
                 }
-                if isinstance(year_min, int):
-                    facets["core.story_year_min"] = year_min
-                if isinstance(year_max, int):
-                    facets["core.story_year_max"] = year_max
-                if sec_summary:
-                    facets["core.summary_cn"] = normalize_cjk_ocr_spaces(sec_summary)
+                eff_ymin = year_min if isinstance(year_min, int) else m3_sec_ymin
+                eff_ymax = year_max if isinstance(year_max, int) else m3_sec_ymax
+                if isinstance(eff_ymin, int):
+                    facets["core.story_year_min"] = eff_ymin
+                if isinstance(eff_ymax, int):
+                    facets["core.story_year_max"] = eff_ymax
+                if enr_sum or sec_summary:
+                    facets["core.summary_cn"] = enr_sum or normalize_cjk_ocr_spaces(sec_summary)
+                if enr_ctx:
+                    facets["core.context_prefix"] = enr_ctx
                 if superseded_by:
                     facets["core.superseded_by"] = superseded_by
                 if cluster_id:
@@ -965,7 +987,11 @@ def _reproject_single_doc(
                 doc_last_chunk,
                 doc_chunk_total,
                 doc_char_total,
-                str(doc_meta.get("summary_cn") or ""),
+                str(
+                    doc_meta.get("summary_cn")
+                    or ((doc_summaries or {}).get(doc_id) or {}).get("summary_cn")
+                    or ""
+                ),
             ),
         )
 
@@ -1019,6 +1045,148 @@ def _reproject_single_doc(
     del_cids = [c for c in old_cids if c not in new_set]
     del_sids = [s for s in old_sids if s not in new_sec_set]
     return new_cids, del_cids, new_sids, del_sids
+
+
+def _recompute_parent_tree_nodes(
+    lconn: sqlite3.Connection,
+    iconn: sqlite3.Connection,
+    affected_works: set[str],
+) -> None:
+    """增量更新后重算受影响 work/doc_type 父层目录树聚合，并按剧情顺序刷新 doc node_order。"""
+    if not affected_works:
+        return
+
+    doc_meta_map: dict[str, str] = {}
+    with contextlib.suppress(sqlite3.Error):
+        for did, m_raw in lconn.execute("SELECT doc_id, meta_json FROM documents").fetchall():
+            doc_meta_map[str(did)] = str(m_raw or "{}")
+
+    for work in sorted(w for w in affected_works if w):
+        w_node_id = f"tree:work:{work}"
+        doc_rows = iconn.execute(
+            """
+            SELECT node_id, doc_type, doc_id, canon_tier,
+                   start_chunk_id, end_chunk_id, chunk_count, char_count
+            FROM book_tree_nodes
+            WHERE node_level = 'doc' AND work = ?
+            """,
+            (work,),
+        ).fetchall()
+
+        if not doc_rows:
+            iconn.execute(
+                "DELETE FROM book_tree_nodes "
+                "WHERE work = ? AND node_level IN ('doc_type', 'work')",
+                (work,),
+            )
+            continue
+
+        by_type: dict[str, list[tuple[Any, ...]]] = defaultdict(list)
+        for row in doc_rows:
+            by_type[str(row[1] or "")].append(row)
+
+        live_types = set(by_type.keys())
+        existing_types = [
+            str(r[0])
+            for r in iconn.execute(
+                "SELECT doc_type FROM book_tree_nodes "
+                "WHERE node_level = 'doc_type' AND work = ?",
+                (work,),
+            ).fetchall()
+        ]
+        for old_t in existing_types:
+            if old_t not in live_types:
+                iconn.execute(
+                    "DELETE FROM book_tree_nodes "
+                    "WHERE node_level = 'doc_type' AND work = ? AND doc_type = ?",
+                    (work, old_t),
+                )
+
+        w_start: str | None = None
+        w_end: str | None = None
+        w_chunks = 0
+        w_chars = 0
+
+        for t_order, dtype in enumerate(sorted(live_types), 1):
+            t_node_id = f"tree:type:{work}:{dtype}"
+            docs_sorted = sorted(
+                by_type[dtype],
+                key=lambda r: _doc_sort_key(
+                    int(r[3]) if r[3] is not None else 50,
+                    doc_meta_map.get(str(r[2]), "{}"),
+                    str(r[2]),
+                ),
+            )
+            for d_order, row in enumerate(docs_sorted, 1):
+                iconn.execute(
+                    "UPDATE book_tree_nodes SET node_order = ?, parent_node_id = ? "
+                    "WHERE node_id = ?",
+                    (d_order, t_node_id, str(row[0])),
+                )
+            t_start = docs_sorted[0][4]
+            t_end = docs_sorted[-1][5]
+            t_chunks = sum(int(r[6] or 0) for r in docs_sorted)
+            t_chars = sum(int(r[7] or 0) for r in docs_sorted)
+            iconn.execute(
+                """
+                INSERT OR REPLACE INTO book_tree_nodes (
+                    node_id, parent_node_id, node_level, node_order, work,
+                    doc_type, doc_id, section_id, title_cn, canon_tier,
+                    start_chunk_id, end_chunk_id, chunk_count, char_count,
+                    cg_refs_json, summary_cn
+                ) VALUES (?, ?, 'doc_type', ?, ?, ?, NULL, NULL, ?, NULL, ?, ?, ?, ?, '[]', '')
+                """,
+                (
+                    t_node_id,
+                    w_node_id,
+                    t_order,
+                    work,
+                    dtype,
+                    f"{work} / {dtype}",
+                    t_start,
+                    t_end,
+                    t_chunks,
+                    t_chars,
+                ),
+            )
+            if w_start is None:
+                w_start = t_start
+            w_end = t_end
+            w_chunks += t_chunks
+            w_chars += t_chars
+
+        iconn.execute(
+            """
+            INSERT OR REPLACE INTO book_tree_nodes (
+                node_id, parent_node_id, node_level, node_order, work,
+                doc_type, doc_id, section_id, title_cn, canon_tier,
+                start_chunk_id, end_chunk_id, chunk_count, char_count,
+                cg_refs_json, summary_cn
+            ) VALUES (?, NULL, 'work', 1, ?, NULL, NULL, NULL, ?, NULL, ?, ?, ?, ?, '[]', '')
+            """,
+            (
+                w_node_id,
+                work,
+                work.upper(),
+                w_start,
+                w_end,
+                w_chunks,
+                w_chars,
+            ),
+        )
+
+    all_works = [
+        str(r[0])
+        for r in iconn.execute(
+            "SELECT work FROM book_tree_nodes WHERE node_level = 'work' ORDER BY work ASC"
+        ).fetchall()
+    ]
+    for w_order, wk in enumerate(all_works, 1):
+        iconn.execute(
+            "UPDATE book_tree_nodes SET node_order = ? "
+            "WHERE node_level = 'work' AND work = ?",
+            (w_order, wk),
+        )
 
 
 def apply_ledger_and_p1_delta(
@@ -1457,8 +1625,23 @@ def apply_ledger_and_p1_delta(
                 unambiguous_alias, _, entity_terms, entity_redirect = _build_entity_matchers(lconn)
                 doc_assertions, sec_assertions, unit_assertions = _load_active_assertions(lconn)
                 enrich_cache = _load_enrichments_cache(enrichments_path)
+                section_summaries, doc_summaries = _load_section_doc_summaries(enrichments_path)
 
+                affected_works: set[str] = set()
                 for doc_id in affected_docs:
+                    for old_w_row in iconn.execute(
+                        "SELECT DISTINCT work FROM book_tree_nodes WHERE doc_id = ?",
+                        (doc_id,),
+                    ).fetchall():
+                        if old_w_row[0]:
+                            affected_works.add(str(old_w_row[0]))
+                    new_w_row = lconn.execute(
+                        "SELECT work FROM documents WHERE doc_id = ?",
+                        (doc_id,),
+                    ).fetchone()
+                    if new_w_row and new_w_row[0]:
+                        affected_works.add(str(new_w_row[0]))
+
                     u_c, d_c, u_s, d_s = _reproject_single_doc(
                         lconn=lconn,
                         iconn=iconn,
@@ -1471,11 +1654,15 @@ def apply_ledger_and_p1_delta(
                         sec_assertions=sec_assertions,
                         unit_assertions=unit_assertions,
                         enrich_cache=enrich_cache,
+                        section_summaries=section_summaries,
+                        doc_summaries=doc_summaries,
                     )
                     upserted_chunks.extend(u_c)
                     deleted_chunks.extend(d_c)
                     upserted_secs.extend(u_s)
                     deleted_secs.extend(d_s)
+
+                _recompute_parent_tree_nodes(lconn, iconn, affected_works)
 
                 max_seq = lconn.execute(
                     "SELECT COALESCE(MAX(seq_id), 0) FROM changelog"

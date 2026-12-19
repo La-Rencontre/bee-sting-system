@@ -142,8 +142,10 @@ def run_inbox(
         apply_ledger_and_p1_delta,
         apply_m3_delta,
         checkpoint_and_rebuild_manifest,
+        create_rolling_backup,
         has_missing_vectors,
         load_inbox_mutations,
+        resolve_space_ledger_path,
     )
 
     if space_id == "official_canon" and not allow_official_canon and not dry_run:
@@ -171,7 +173,20 @@ def run_inbox(
         return summary
 
     started_sidecar = False
+    pre_backup_done = False
     try:
+        has_existing_db = (
+            resolve_space_ledger_path(sdir).exists() or (sdir / "index_p1.db").exists()
+        )
+        if (
+            has_existing_db
+            and (counts["new"] > 0 or counts["updated"] > 0)
+            and (space_id != "official_canon" or backup_static)
+        ):
+            bp = create_rolling_backup(sdir, space_id, backups_root=backups_root)
+            summary["pre_write_backup_path"] = str(bp)
+            pre_backup_done = True
+
         delta = apply_ledger_and_p1_delta(sdir, batch, space_id=space_id, force=force)
         summary["delta"] = delta.model_dump()
         summary["skipped_unchanged"] = len(delta.skipped_unchanged_doc_ids)
@@ -201,6 +216,7 @@ def run_inbox(
                 allow_official_canon=allow_official_canon,
                 backup_static=backup_static,
                 backups_root=backups_root,
+                skip_backup=pre_backup_done,
                 embed_fn=embed_fn,
                 embed_url=embed_url,
                 colab_threshold=colab_threshold,

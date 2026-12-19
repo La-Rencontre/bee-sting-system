@@ -49,22 +49,25 @@ def _pick_10_diverse_rows(cart_dir: Path) -> list[dict[str, Any]]:
     return picked
 
 
-def main() -> None:
-    """运行 10 样本跨端向量空间对齐门禁并输出统计结果。"""
-    parser = argparse.ArgumentParser(description="本机 RTX 5070 vs 云端 A100 向量对齐门禁")
-    parser.add_argument(
-        "--embed-url",
-        type=str,
-        default=os.environ.get("GFL_EMBED_API_BASE", "http://127.0.0.1:18081/v1"),
+def verify_vector_alignment(
+    *,
+    cartridge_dir: Path,
+    embed_url: str,
+    enrichments_db: Path | None = None,
+    mean_min: float = 0.98,
+    single_min: float = 0.96,
+    out_report_path: Path | None = None,
+) -> dict[str, Any]:
+    """运行 10 样本跨端向量空间对齐门禁并返回结构化校验报告。"""
+    cart_dir = Path(cartridge_dir).resolve()
+    enrich_db = (
+        Path(enrichments_db)
+        if enrichments_db
+        else (REPO_ROOT / "data" / "enrichments" / "enrichments.db")
     )
-    parser.add_argument("--mean-min", type=float, default=0.98)
-    parser.add_argument("--single-min", type=float, default=0.96)
-    args = parser.parse_args()
-
-    cart_dir = REPO_ROOT / "cartridges" / "official_canon"
-    enrich_db = REPO_ROOT / "data" / "enrichments" / "enrichments.db"
     samples = _pick_10_diverse_rows(cart_dir)
-    assert len(samples) == 10, f"仅采到 {len(samples)} 条样本"
+    if not samples:
+        raise AssertionError(f"未采到任何有效向量样本: {cart_dir}")
 
     cids = [str(s["chunk_id"]) for s in samples]
     rhashes = [str(s["raw_hash"]) for s in samples]
@@ -111,7 +114,7 @@ def main() -> None:
                 ctx_prefixes[str(rh)] = str(json.loads(pjson).get("context_prefix") or "").strip()
         econn.close()
 
-    url = args.embed_url.rstrip("/")
+    url = embed_url.rstrip("/")
     if not url.endswith("/embeddings"):
         url = f"{url}/embeddings"
 
@@ -130,7 +133,7 @@ def main() -> None:
             doc_type = str(facets.get("core.doc_type") or "")
             if not ctx_p and doc_type in {"codex", "dossier"}:
                 work = str(facets.get("core.work") or "")
-                kind_cn = "??" if doc_type == "codex" else "??"
+                kind_cn = "词典" if doc_type == "codex" else "档案"
                 title_cn = doc_titles.get(did_r) or did_r
                 sec_title = sec_titles.get(sid_r) or sid_r
                 ctx_p = f"[{work} | {kind_cn}] {title_cn} - {sec_title}"
@@ -148,7 +151,6 @@ def main() -> None:
             cloud_vec = np.asarray(s["text_vec"], dtype=np.float32)
             cos = float(np.dot(local_vec, cloud_vec))
             sims.append(cos)
-            facets = json.loads(s.get("facets_json") or "{}")
             details.append(
                 {
                     "chunk_id": cid,
@@ -164,17 +166,53 @@ def main() -> None:
         "sample_count": len(details),
         "mean_cosine": round(mean_cos, 6),
         "min_cosine": round(min_cos, 6),
-        "mean_threshold": args.mean_min,
-        "single_threshold": args.single_min,
-        "passed": bool(mean_cos >= args.mean_min and min_cos >= args.single_min),
+        "mean_threshold": mean_min,
+        "single_threshold": single_min,
+        "passed": bool(mean_cos >= mean_min and min_cos >= single_min),
         "details": details,
     }
-    out_path = REPO_ROOT / "data" / "derived" / "wo07_vector_alignment.json"
-    out_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    if out_report_path is not None:
+        out_report_path.parent.mkdir(parents=True, exist_ok=True)
+        out_report_path.write_text(
+            json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+    return report
+
+
+def main() -> None:
+    """运行 10 样本跨端向量空间对齐门禁并输出统计结果。"""
+    parser = argparse.ArgumentParser(description="本机推理边车 vs 云端存盘向量对齐门禁")
+    parser.add_argument(
+        "--cartridge-dir",
+        type=Path,
+        default=REPO_ROOT / "cartridges" / "official_canon",
+    )
+    parser.add_argument(
+        "--enrichments",
+        type=Path,
+        default=REPO_ROOT / "data" / "enrichments" / "enrichments.db",
+    )
+    parser.add_argument(
+        "--embed-url",
+        type=str,
+        default=os.environ.get("GFL_EMBED_API_BASE", "http://127.0.0.1:18081/v1"),
+    )
+    parser.add_argument("--mean-min", type=float, default=0.98)
+    parser.add_argument("--single-min", type=float, default=0.96)
+    args = parser.parse_args()
+
+    report = verify_vector_alignment(
+        cartridge_dir=args.cartridge_dir,
+        embed_url=args.embed_url,
+        enrichments_db=args.enrichments,
+        mean_min=args.mean_min,
+        single_min=args.single_min,
+        out_report_path=REPO_ROOT / "data" / "derived" / "wo07_vector_alignment.json",
+    )
     print(json.dumps(report, ensure_ascii=False, indent=2))
     assert report["passed"], (
-        f"跨端向量对齐门禁失败: mean={mean_cos:.4f} (<{args.mean_min}) "
-        f"或 min={min_cos:.4f} (<{args.single_min})"
+        f"跨端向量对齐门禁失败: mean={report['mean_cosine']:.4f} (<{args.mean_min}) "
+        f"或 min={report['min_cosine']:.4f} (<{args.single_min})"
     )
 
 

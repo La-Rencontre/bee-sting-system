@@ -32,6 +32,6 @@ spaces:
     path: "cartridges/private_notes"
     access_mode: "readwrite"
     enabled: true
-    embedder_profile: "dynamic_0_6b"
+    embedder_profile: "static_4b"
     fallback_mode: "fts_only"
     default_canon_tier: 50

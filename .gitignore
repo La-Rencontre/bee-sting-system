@@ -7,10 +7,14 @@ data/*
 models/*
 !models/README.md
 
+#临时后端，如llama-cuda
+bin/*
+
 # 本地凭证、激活配置与个人环境文件
 config/sources.local.yaml
 config/web_cookies.local.json
 config/spaces.yaml
+config/inference.local.yaml
 
 # 非公开发布目录（开发过程文档、测试、个人研究、Colab 与侦察脚本）
 docs/*

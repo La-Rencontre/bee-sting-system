@@ -1,24 +1,32 @@
 schema_version: "1.0"
-description: "跨平台（Windows / macOS / Linux）llama-server HTTP 推理边车配置模板"
+description: "跨平台（Windows / macOS / Linux）llama-server HTTP 推理边车与远程兼容 API 配置模板（复制为 config/inference.local.yaml 后按需修改）"
 
 runtime:
   binary: "llama-server"
-  backend: "auto" # 自动探测：cuda（NVIDIA 优先）-> vulkan（Windows/Linux 独显）-> metal（macOS Apple Silicon）-> rocm -> cpu
+  llama_server_path: "" # 可选：显式指定官方 CUDA/Metal/Vulkan 版 llama-server 绝对或相对路径
+  backend: "auto" # 自动探测：cuda（NVIDIA 优先）-> metal（macOS Apple Silicon）-> rocm -> vulkan -> cpu；设为 remote 则跳过拉起本地进程
   device: "auto"
   host: "127.0.0.1"
-  profile: "full" # 可选：full（双 4B 满层） / balanced（4B 向量 + 0.6B 重排） / embed-only / cpu
+  profile: "auto" # 可选：auto（按空闲显存自动选择 full / balanced） / full（双 4B） / balanced（4B Embed + 0.6B Rerank） / embed-only / cpu / remote-sidecar
+  vram_budget_mb: 0 # 0 表示自动；正数可显式限制双边车总显存预算（MiB）
+  vram_reserve_mb: 800 # 桌面/系统显存安全预留（MiB），严防 Windows WDDM 共享显存溢出
+  threads: 0 # 0 表示自动（4-12 核）
 
 models:
   embedder:
     model_id: "Qwen/Qwen3-Embedding-4B"
     gguf_path: "models/gguf/Qwen3-Embedding-4B-Q4_K_M.gguf"
     hf_repo: "Qwen/Qwen3-Embedding-4B-GGUF"
+    base_url: "" # 留空则按 http://{runtime.host}:{port}/v1 拼接；远程兼容 API 示例："https://api.example.com/v1"
+    api_key: "" # 远程 API 可选 Bearer Key（或通过 GFL_EMBED_API_KEY 注入）
     port: 18081
     pooling: "last"
     mrl_dim: 1024
+    timeout_sec: 15.0
+    connect_timeout_sec: 4.0
     ctx_size: 1024
-    batch_size: 1024
-    ubatch_size: 1024
+    batch_size: 256
+    ubatch_size: 256
     kv_cache_type: "q8_0"
     flash_attn: "on"
     gpu_layers: 99
@@ -29,12 +37,17 @@ models:
     gguf_path: "models/gguf/Qwen3-Reranker-4B.Q4_K_M.gguf"
     hf_repo: "mradermacher/Qwen3-Reranker-4B-GGUF"
     fallback_0_6b_repo: "Qwen3-Reranker-0.6B-GGUF"
-    fallback_0_6b_path: "models/gguf/Qwen3-Reranker-0.6B-Q8_0.gguf"
+    fallback_0_6b_path: "models/gguf/Qwen3-Reranker-0.6B-Q4_K_M.gguf"
+    base_url: "" # 留空则按 http://{runtime.host}:{port} 拼接；远程兼容 API 示例："https://api.example.com"
+    api_key: "" # 远程 API 可选 Bearer Key（或通过 GFL_RERANK_API_KEY 注入）
     port: 18082
-    protocol: "qwen3_logprob"
+    protocol: "auto" # auto / rerank（远程 /v1/rerank） / qwen3_logprob（llama.cpp /completion）
+    timeout_sec: 25.0
+    connect_timeout_sec: 4.0
+    concurrency: 0 # 0 表示按本地 /slots 或内存自适应（1-4）；远程 API 可适当调高
     ctx_size: 1024
-    batch_size: 1024
-    ubatch_size: 1024
+    batch_size: 512
+    ubatch_size: 512
     kv_cache_type: "q8_0"
     flash_attn: "on"
     gpu_layers: 99

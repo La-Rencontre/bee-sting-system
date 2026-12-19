@@ -665,6 +665,25 @@ def _has_desktop_display() -> bool:
     return True
 
 
+def _is_linux_root_or_container() -> bool:
+    if not sys.platform.startswith("linux"):
+        return False
+    is_root = hasattr(os, "geteuid") and os.geteuid() == 0
+    return is_root or Path("/.dockerenv").is_file()
+
+
+def _has_system_chrome() -> bool:
+    if sys.platform == "win32":
+        for root_env in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"):
+            base = os.environ.get(root_env, "").strip()
+            if base and (Path(base) / "Google" / "Chrome" / "Application" / "chrome.exe").is_file():
+                return True
+        return False
+    if sys.platform == "darwin":
+        return Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome").is_file()
+    return bool(shutil.which("google-chrome") or shutil.which("google-chrome-stable"))
+
+
 def load_local_cookies(repo_root: Path, host: str) -> dict[str, str]:
     """从 config/web_cookies.local.json 读取匹配域名的本地 Cookie（支持同站镜像域共享）。"""
     cfg_path = _cookie_file_path(repo_root)
@@ -2068,25 +2087,42 @@ def _get_playwright_context(
     profile_dir = repo_root / ".cache" / "web_browser_profile"
     profile_dir.mkdir(parents=True, exist_ok=True)
     headless = os.environ.get("GFL_WEB_HEADLESS", "1").strip() != "0"
+    if not headless and not _has_desktop_display():
+        warnings.warn(
+            "当前无图形桌面环境（DISPLAY/WAYLAND_DISPLAY 未设置），已自动回退为 headless 模式。",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+        headless = True
 
     pw = sync_playwright().start()
+    launch_args: list[str] = []
+    if headless:
+        launch_args.extend(["--headless=new", "--window-size=1280,800"])
+    if _is_linux_root_or_container():
+        launch_args.extend(["--no-sandbox", "--disable-dev-shm-usage"])
+
     launch_kwargs: dict[str, Any] = {
         "user_data_dir": str(profile_dir),
         "headless": headless,
         "no_viewport": True,
     }
-    if headless:
-        launch_kwargs["args"] = ["--headless=new", "--window-size=1280,800"]
+    if launch_args:
+        launch_kwargs["args"] = launch_args
     if proxy:
         launch_kwargs["proxy"] = proxy
-    try:
-        ctx = pw.chromium.launch_persistent_context(channel="chrome", **launch_kwargs)
-    except Exception:
+
+    if _has_system_chrome():
         try:
-            ctx = pw.chromium.launch_persistent_context(**launch_kwargs)
+            ctx = pw.chromium.launch_persistent_context(channel="chrome", **launch_kwargs)
+            return pw, ctx
         except Exception:
-            fallback_kwargs = {k: v for k, v in launch_kwargs.items() if k != "args"}
-            ctx = pw.chromium.launch_persistent_context(**fallback_kwargs)
+            pass
+    try:
+        ctx = pw.chromium.launch_persistent_context(**launch_kwargs)
+    except Exception:
+        fallback_kwargs = {k: v for k, v in launch_kwargs.items() if k != "args"}
+        ctx = pw.chromium.launch_persistent_context(**fallback_kwargs)
     return pw, ctx
 
 

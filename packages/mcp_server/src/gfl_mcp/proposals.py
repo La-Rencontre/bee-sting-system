@@ -109,7 +109,7 @@ def _build_ingest_mutation(
     payload: dict[str, Any],
 ) -> Any:
     """payload -> IngestMutation（official_canon 强制 strict，其余默认 flexible）。"""
-    from gfl_compiler.ingest import mutation_from_proposal_payload
+    from gfl_engine.ingest import mutation_from_proposal_payload
 
     data: Any = payload
     inner = data.get("mutation") if isinstance(data, dict) else None
@@ -179,7 +179,7 @@ def _audit_ingest_op(
 
     diff["doc_id"] = mut.doc_id
     diff["validation_mode"] = mut.validation_mode
-    from gfl_compiler.ingest import (
+    from gfl_engine.ingest import (
         compute_document_fingerprint,
         compute_stored_document_fingerprint,
     )

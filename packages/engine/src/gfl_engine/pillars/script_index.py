@@ -183,6 +183,8 @@ class PillarOneEngine:
         jieba_dict_path: Path | None = None,
         entity_equivalences_path: Path | None = None,
         glossary_path: Path | None = None,
+        equivalences: EntityEquivalenceMap | None = None,
+        glossary: GlossaryIndex | None = None,
     ) -> None:
         self.ledger_db_path = ledger_db_path
         self.index_p1_db_path = index_p1_db_path
@@ -200,16 +202,22 @@ class PillarOneEngine:
         self._retcon_cache: (
             tuple[tuple[int, int], list[tuple[str, str, str, str, int, int, str, list[str]]]] | None
         ) = None
-        if entity_equivalences_path is None:
-            cand_eq = (
-                self.ledger_db_path.resolve().parents[2] / "config" / "entity_equivalences.yaml"
-            )
-            entity_equivalences_path = cand_eq if cand_eq.exists() else None
-        if glossary_path is None:
-            cand_gl = self.ledger_db_path.resolve().parents[2] / "config" / "gfl_glossary.yaml"
-            glossary_path = cand_gl if cand_gl.exists() else None
-        self.equivalences = EntityEquivalenceMap.from_yaml(entity_equivalences_path)
-        self.glossary = GlossaryIndex.from_yaml(glossary_path)
+        if equivalences is None:
+            if entity_equivalences_path is None:
+                cand_eq = (
+                    self.ledger_db_path.resolve().parents[2] / "config" / "entity_equivalences.yaml"
+                )
+                entity_equivalences_path = cand_eq if cand_eq.exists() else None
+            self.equivalences = EntityEquivalenceMap.from_yaml(entity_equivalences_path)
+        else:
+            self.equivalences = equivalences
+        if glossary is None:
+            if glossary_path is None:
+                cand_gl = self.ledger_db_path.resolve().parents[2] / "config" / "gfl_glossary.yaml"
+                glossary_path = cand_gl if cand_gl.exists() else None
+            self.glossary = GlossaryIndex.from_yaml(glossary_path)
+        else:
+            self.glossary = glossary
         self._jieba_dict_path = jieba_dict_path
         self._jieba_loaded = False
         self._tls = threading.local()

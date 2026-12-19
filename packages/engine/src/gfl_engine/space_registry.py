@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import os
 import re
+import threading
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Literal
@@ -30,6 +32,9 @@ from gfl_engine.envelope import (
     estimate_tokens,
     truncate_to_token_budget,
 )
+from gfl_engine.equivalences import EntityEquivalenceMap
+from gfl_engine.glossary import GlossaryIndex
+from gfl_engine.inference_config import load_inference_config
 from gfl_engine.pillars.pillar2_vector import PillarTwoVectorEngine
 from gfl_engine.pillars.pillar3_graph import PillarThreeGraphEngine
 from gfl_engine.pillars.script_index import PillarOneEngine
@@ -292,34 +297,74 @@ class MultiSpaceEngine:
         self.tag_yaml_rules = self._load_yaml_tag_rules(
             tag_registry_yaml_path or (self.repo_root / "config" / "tag_registry.yaml")
         )
+        self.inference_config = load_inference_config(self.repo_root)
 
-        # HTTP 推理边车路由：优先参数/环境变量，再读取 spaces.yaml
+        # HTTP 推理边车路由：参数 > 环境变量 > inference.local/yaml > spaces.yaml > example
         raw_cfg = self.registry.raw_config
         emb_cfg = (raw_cfg.get("embedders") or {}).get("static_4b") or {}
         rr_cfg = raw_cfg.get("reranker") or {}
-
-        resolved_emb_url = (
-            embed_url
-            if embed_url is not None
-            else os.environ.get("GFL_EMBED_API_BASE", str(emb_cfg.get("base_url") or ""))
+        has_user_inf = (
+            (self.repo_root / "config" / "inference.local.yaml").is_file()
+            or (self.repo_root / "config" / "inference.yaml").is_file()
         )
-        resolved_rr_url = (
-            rerank_url
-            if rerank_url is not None
-            else os.environ.get("GFL_RERANK_API_BASE", str(rr_cfg.get("base_url") or ""))
+        has_spaces_emb = isinstance(emb_cfg, dict) and "base_url" in emb_cfg
+        has_spaces_rr = isinstance(rr_cfg, dict) and "base_url" in rr_cfg
+
+        if embed_url is not None:
+            resolved_emb_url = embed_url
+        elif "GFL_EMBED_API_BASE" in os.environ:
+            resolved_emb_url = os.environ["GFL_EMBED_API_BASE"]
+        elif has_user_inf and self.inference_config.embedder.base_url:
+            resolved_emb_url = self.inference_config.embedder.base_url
+        elif has_spaces_emb:
+            resolved_emb_url = str(emb_cfg.get("base_url") or "")
+        else:
+            resolved_emb_url = self.inference_config.embedder.base_url
+
+        if rerank_url is not None:
+            resolved_rr_url = rerank_url
+        elif "GFL_RERANK_API_BASE" in os.environ:
+            resolved_rr_url = os.environ["GFL_RERANK_API_BASE"]
+        elif has_user_inf and self.inference_config.reranker.base_url:
+            resolved_rr_url = self.inference_config.reranker.base_url
+        elif has_spaces_rr:
+            resolved_rr_url = str(rr_cfg.get("base_url") or "")
+        else:
+            resolved_rr_url = self.inference_config.reranker.base_url
+
+        emb_timeout = float(
+            self.inference_config.embedder.timeout_sec
+            if has_user_inf
+            else (emb_cfg.get("timeout_sec") or self.inference_config.embedder.timeout_sec)
+        )
+        rr_timeout = float(
+            self.inference_config.reranker.timeout_sec
+            if has_user_inf
+            else (rr_cfg.get("timeout_sec") or self.inference_config.reranker.timeout_sec)
         )
 
         self.embedder = EmbedderClient(
             base_url=resolved_emb_url,
-            model_id=str(emb_cfg.get("model_id") or "Qwen/Qwen3-Embedding-4B"),
-            embed_dim=int(emb_cfg.get("mrl_dim") or 1024),
+            api_key=self.inference_config.embedder.api_key,
+            model_id=str(emb_cfg.get("model_id") or self.inference_config.embedder.model_id),
+            embed_dim=int(emb_cfg.get("mrl_dim") or self.inference_config.embedder.mrl_dim),
+            timeout=emb_timeout,
+            connect_timeout=self.inference_config.embedder.connect_timeout_sec,
         )
+        rr_proto = self.inference_config.reranker.protocol
+        if rr_proto not in {"auto", "rerank", "qwen3_logprob"}:
+            rr_proto = "auto"
         self.reranker = CrossSpaceReranker(
             rerank_url=resolved_rr_url,
-            model_id=str(rr_cfg.get("primary_model") or "Qwen/Qwen3-Reranker-4B"),
+            api_key=self.inference_config.reranker.api_key,
+            model_id=str(rr_cfg.get("primary_model") or self.inference_config.reranker.model_id),
+            protocol=rr_proto,  # type: ignore[arg-type]
+            timeout=rr_timeout,
+            connect_timeout=self.inference_config.reranker.connect_timeout_sec,
+            concurrency=self.inference_config.reranker.concurrency or None,
         )
 
-        # 挂载空间句柄
+        # 挂载空间句柄与私有空间实例/注册表缓存
         self.official_dir: Path | None = None
         self.p1: PillarOneEngine | None = None
         self.p2: PillarTwoVectorEngine | None = None
@@ -327,11 +372,17 @@ class MultiSpaceEngine:
         self._p2_dep_missing = False
         self.private_spaces: dict[str, Path] = {}
         self.private_p2: dict[str, PillarTwoVectorEngine] = {}
+        self._private_p1_cache: dict[str, tuple[tuple[int, int, int, int], PillarOneEngine]] = {}
+        self._private_p1_lock = threading.Lock()
+        self._merged_tag_reg_cache: tuple[tuple[Any, ...], dict[str, dict[str, Any]]] | None = None
+        self._tag_reg_lock = threading.Lock()
         self._private_jieba_loaded = False
         eq_cand = self.repo_root / "config" / "entity_equivalences.yaml"
         gl_cand = self.repo_root / "config" / "gfl_glossary.yaml"
         self.entity_equivalences_path: Path | None = eq_cand if eq_cand.exists() else None
         self.glossary_path: Path | None = gl_cand if gl_cand.exists() else None
+        self._shared_equivalences: EntityEquivalenceMap | None = None
+        self._shared_glossary: GlossaryIndex | None = None
 
         for scfg in self.registry.enabled_spaces():
             sdir = self.registry.resolve_space_dir(scfg.space_id, self.repo_root)
@@ -349,6 +400,8 @@ class MultiSpaceEngine:
                         entity_equivalences_path=self.entity_equivalences_path,
                         glossary_path=self.glossary_path,
                     )
+                    self._shared_equivalences = self.p1.equivalences
+                    self._shared_glossary = self.p1.glossary
                     p2_inst = PillarTwoVectorEngine(
                         lancedb_dir=sdir / "vectors.lance",
                         index_p1_db_path=index_p,
@@ -398,7 +451,46 @@ class MultiSpaceEngine:
         if f3 is not None:
             info["p3_warmed"] = f3.result()
             info["p3_cache_hit"] = bool(self.p3 is not None and self.p3._cache_hit)
+        for sp_id, sdir in self.private_spaces.items():
+            self._get_private_p1(sp_id, sdir)
+        self._merged_tag_registry()
         return info
+
+    def _get_private_p1(self, sp_id: str, sdir: Path) -> PillarOneEngine:
+        """按文件 mtime/size 缓存私有空间 PillarOneEngine 并复用主词典与等价表。"""
+        ledger_p = resolve_space_ledger_path(sdir)
+        index_p = sdir / "index_p1.db"
+        try:
+            lst = ledger_p.stat()
+            l_sig = (lst.st_mtime_ns, lst.st_size)
+        except OSError:
+            l_sig = (-1, -1)
+        try:
+            ist = index_p.stat()
+            i_sig = (ist.st_mtime_ns, ist.st_size)
+        except OSError:
+            i_sig = (-1, -1)
+        sig = (l_sig[0], l_sig[1], i_sig[0], i_sig[1])
+
+        with self._private_p1_lock:
+            cached = self._private_p1_cache.get(sp_id)
+            if cached is not None and cached[0] == sig:
+                return cached[1]
+            if self._shared_equivalences is None:
+                self._shared_equivalences = EntityEquivalenceMap.from_yaml(
+                    self.entity_equivalences_path
+                )
+            if self._shared_glossary is None:
+                self._shared_glossary = GlossaryIndex.from_yaml(self.glossary_path)
+            inst = PillarOneEngine(
+                ledger_db_path=ledger_p,
+                index_p1_db_path=index_p,
+                jieba_dict_path=self.jieba_dict_path,
+                equivalences=self._shared_equivalences,
+                glossary=self._shared_glossary,
+            )
+            self._private_p1_cache[sp_id] = (sig, inst)
+            return inst
 
     @staticmethod
     def _load_yaml_tag_rules(yaml_path: Path) -> dict[str, dict[str, Any]]:
@@ -429,35 +521,59 @@ class MultiSpaceEngine:
                 }
         return rules
 
+    @staticmethod
+    def _file_sig(path: Path | None) -> tuple[int, int]:
+        if path is None:
+            return (-1, -1)
+        try:
+            st = path.stat()
+            return (st.st_mtime_ns, st.st_size)
+        except OSError:
+            return (-1, -1)
+
     def _merged_tag_registry(self) -> dict[str, dict[str, Any]]:
-        merged: dict[str, dict[str, Any]] = {
-            k: {**v, "space_id": "official_canon"} for k, v in self.tag_yaml_rules.items()
-        }
-        if self.p1 is not None:
-            for k, v in self.p1.get_tag_registry().items():
-                base = merged.get(k, {})
-                merged[k] = {
-                    **v,
-                    "llm_handling_rule": v.get("llm_handling_rule")
-                    or base.get("llm_handling_rule", ""),
-                    "disclosure_required": bool(
-                        v.get("disclosure_required") or base.get("disclosure_required", False)
-                    ),
-                    "allowed_values": v.get("allowed_values") or base.get("allowed_values", []),
-                    "space_id": "official_canon",
-                }
-        for sp_id, sdir in self.private_spaces.items():
-            p1_priv = PillarOneEngine(
-                ledger_db_path=resolve_space_ledger_path(sdir),
-                index_p1_db_path=sdir / "index_p1.db",
-                jieba_dict_path=self.jieba_dict_path,
+        sig_parts: list[Any] = [len(self.tag_yaml_rules)]
+        if self.official_dir is not None:
+            sig_parts.append(("official_canon", self._file_sig(self.official_dir / "index_p1.db")))
+        for sp_id in sorted(self.private_spaces):
+            sdir = self.private_spaces[sp_id]
+            sig_parts.append(
+                (
+                    sp_id,
+                    self._file_sig(sdir / "index_p1.db"),
+                    self._file_sig(resolve_space_ledger_path(sdir)),
+                )
             )
-            for k, v in p1_priv.get_tag_registry().items():
-                # 严禁私有动态空间注册或覆盖官方 sys.* 系统命名空间标签
-                if k.startswith("sys.") or v.get("namespace") == "sys":
-                    continue
-                merged[k] = {**v, "space_id": sp_id}
-        return merged
+        sig = tuple(sig_parts)
+        with self._tag_reg_lock:
+            if self._merged_tag_reg_cache is not None and self._merged_tag_reg_cache[0] == sig:
+                return self._merged_tag_reg_cache[1]
+
+            merged: dict[str, dict[str, Any]] = {
+                k: {**v, "space_id": "official_canon"} for k, v in self.tag_yaml_rules.items()
+            }
+            if self.p1 is not None:
+                for k, v in self.p1.get_tag_registry().items():
+                    base = merged.get(k, {})
+                    merged[k] = {
+                        **v,
+                        "llm_handling_rule": v.get("llm_handling_rule")
+                        or base.get("llm_handling_rule", ""),
+                        "disclosure_required": bool(
+                            v.get("disclosure_required") or base.get("disclosure_required", False)
+                        ),
+                        "allowed_values": v.get("allowed_values") or base.get("allowed_values", []),
+                        "space_id": "official_canon",
+                    }
+            for sp_id, sdir in self.private_spaces.items():
+                p1_priv = self._get_private_p1(sp_id, sdir)
+                for k, v in p1_priv.get_tag_registry().items():
+                    # 严禁私有动态空间注册或覆盖官方 sys.* 系统命名空间标签
+                    if k.startswith("sys.") or v.get("namespace") == "sys":
+                        continue
+                    merged[k] = {**v, "space_id": sp_id}
+            self._merged_tag_reg_cache = (sig, merged)
+            return merged
 
     def check_skeleton_drift(self) -> str:
         """比对静态缓存骨架 AGENTS.md 顶部版本锚定头与只读官方底账，检测版本漂移。"""
@@ -518,11 +634,7 @@ class MultiSpaceEngine:
         for sp_id, sdir in self.private_spaces.items():
             if space_id is not None and sp_id != space_id:
                 continue
-            p1_priv = PillarOneEngine(
-                ledger_db_path=resolve_space_ledger_path(sdir),
-                index_p1_db_path=sdir / "index_p1.db",
-                jieba_dict_path=self.jieba_dict_path,
-            )
+            p1_priv = self._get_private_p1(sp_id, sdir)
             hit = p1_priv.get_media_asset(asset_id)
             if hit is not None:
                 hit["space_id"] = sp_id
@@ -571,11 +683,7 @@ class MultiSpaceEngine:
             for sp_id, sdir in self.private_spaces.items():
                 if space_id is not None and sp_id != space_id:
                     continue
-                p1_priv = PillarOneEngine(
-                    ledger_db_path=resolve_space_ledger_path(sdir),
-                    index_p1_db_path=sdir / "index_p1.db",
-                    jieba_dict_path=self.jieba_dict_path,
-                )
+                p1_priv = self._get_private_p1(sp_id, sdir)
                 res_priv = p1_priv.search_media(
                     query=query,
                     doc_id=doc_id,
@@ -681,11 +789,7 @@ class MultiSpaceEngine:
         # 先查私有空间记录（前缀或直接命中），再回退官方只读底账
         for sp_id, sdir in self.private_spaces.items():
             try:
-                p1_priv = PillarOneEngine(
-                    ledger_db_path=resolve_space_ledger_path(sdir),
-                    index_p1_db_path=sdir / "index_p1.db",
-                    jieba_dict_path=self.jieba_dict_path,
-                )
+                p1_priv = self._get_private_p1(sp_id, sdir)
                 ctx = p1_priv.fetch_context(
                     record_id,
                     end_record_id=end_record_id,
@@ -962,11 +1066,7 @@ class MultiSpaceEngine:
             ).fetchall()
 
         merged_reg = self._merged_tag_registry()
-        p1_helper = PillarOneEngine(
-            ledger_db_path=resolve_space_ledger_path(sdir),
-            index_p1_db_path=sdir / "index_p1.db",
-            jieba_dict_path=self.jieba_dict_path,
-        )
+        p1_helper = self._get_private_p1(space_id, sdir)
         hits: list[PayloadHit] = []
         for r in rows:
             cid, did, sid, s_rid, e_rid, tier, status, rhash, rtxt, fj, rscore = r
@@ -2130,112 +2230,138 @@ class MultiSpaceEngine:
                     )
                 )
 
-            # 5) 章内定点精选原台词（P2 text_vec + P1 词法/章内关键词命中合并去重后过 Reranker）
-            def _fetch_quotes(sec_item: BriefSectionItem) -> tuple[list[BriefQuoteItem], list[str]]:
-                if quotes_per_section <= 0:
-                    return [], []
-                p2_cands: list[PayloadHit] = []
+            # 5) 章内定点精选原台词（单次批量 LanceDB/SQLite + 1 次池化 Reranker 保底取回）
+            if selected_secs and quotes_per_section > 0:
+                sec_ids = [s.section_id for s in selected_secs]
+                p2_by_sec: dict[str, list[PayloadHit]] = {}
                 if self.p2 is not None and self.p2.is_ready() and q_vec is not None:
-                    p2_cands = self.p2.search_chunks_in_section(
+                    p2_by_sec = self.p2.search_chunks_in_sections(
                         q_vec,
-                        section_id=sec_item.section_id,
+                        section_ids=sec_ids,
                         canon_max_tier=canon_max_tier,
-                        limit=max(quotes_per_section * 4, 6),
+                        per_section_limit=max(quotes_per_section * 4, 6),
                     )
 
-                p1_sec_cands_q: list[PayloadHit] = list(p1_hits_by_sec.get(sec_item.section_id, []))
-                seen_p1_cid = {h.chunk_id for h in p1_sec_cands_q}
-                if self.p1 is not None and self.p1.index_p1_db_path.exists():
+                p1_db_by_sec: dict[str, list[tuple[Any, ...]]] = defaultdict(list)
+                if self.p1 is not None and self.p1.index_p1_db_path.exists() and sec_ids:
+                    ph_q = ",".join("?" for _ in sec_ids)
                     with _open_ro(self.p1.index_p1_db_path) as iconn:
-                        rows_c = iconn.execute(
-                            """
+                        for row_c in iconn.execute(
+                            f"""
                             SELECT chunk_id, doc_id, section_id, start_record_id, end_record_id,
                                    canon_tier, status, raw_hash, raw_text, facets_json
                             FROM chunks
-                            WHERE section_id = ? AND index_in_rag = 1
+                            WHERE section_id IN ({ph_q}) AND index_in_rag = 1
                               AND canon_tier <= ? AND status = 'active'
-                            ORDER BY chunk_order ASC
+                            ORDER BY section_id, chunk_order ASC
                             """,
-                            (sec_item.section_id, int(canon_max_tier)),
-                        ).fetchall()
-                    scored_rows: list[tuple[int, int, Any]] = []
-                    for ord_i, r in enumerate(rows_c):
-                        if str(r[0]) in seen_p1_cid:
-                            continue
-                        txt_l = str(r[8] or "").lower()
-                        kw_hit = sum(1 for k in kw_tokens if k.lower() in txt_l)
-                        if kw_hit > 0 or (not p2_cands and not p1_sec_cands_q):
-                            scored_rows.append((kw_hit, -ord_i, r))
-                    scored_rows.sort(key=lambda x: (-x[0], -x[1]))
-                    for kw_hit, _neg_i, r in scored_rows[: max(quotes_per_section * 4, 6)]:
-                        try:
-                            fj = json.loads(r[9] or "{}")
-                        except json.JSONDecodeError:
-                            fj = {}
-                        p1_sec_cands_q.append(
-                            PayloadHit(
-                                chunk_id=str(r[0]),
-                                doc_id=str(r[1]),
-                                section_id=str(r[2]),
-                                start_record_id=str(r[3]),
-                                end_record_id=str(r[4]),
-                                work=str(fj.get("core.work") or sec_item.work),
-                                doc_type=str(fj.get("core.doc_type") or sec_item.doc_type),
-                                canon_tier=int(r[5]),
-                                status=str(r[6]),
-                                title_cn=sec_item.title_cn,
-                                section_title_cn=sec_item.section_title_cn,
-                                text=str(r[8] or ""),
-                                score=float(kw_hit + 0.1),
-                                raw_hash=str(r[7] or ""),
-                                facets=fj,
+                            (*sec_ids, int(canon_max_tier)),
+                        ).fetchall():
+                            p1_db_by_sec[str(row_c[2])].append(row_c)
+
+                per_sec_pool_cap = max(quotes_per_section + 1, 3)
+                sec_cands_map: dict[str, list[PayloadHit]] = {}
+                pooled_by_cid: dict[str, PayloadHit] = {}
+                kw_lower = [k.lower() for k in kw_tokens]
+
+                for sec_item in selected_secs:
+                    sid_cur = sec_item.section_id
+                    p2_cands = list(p2_by_sec.get(sid_cur) or [])
+                    p1_sec_cands_q: list[PayloadHit] = list(p1_hits_by_sec.get(sid_cur, []))
+                    seen_p1_cid = {h.chunk_id for h in p1_sec_cands_q}
+
+                    rows_c = p1_db_by_sec.get(sid_cur, [])
+                    if rows_c:
+                        scored_rows: list[tuple[int, int, Any]] = []
+                        for ord_i, r in enumerate(rows_c):
+                            if str(r[0]) in seen_p1_cid:
+                                continue
+                            txt_l = str(r[8] or "").lower()
+                            kw_hit = sum(1 for k in kw_lower if k in txt_l)
+                            if kw_hit > 0 or (not p2_cands and not p1_sec_cands_q):
+                                scored_rows.append((kw_hit, -ord_i, r))
+                        scored_rows.sort(key=lambda x: (-x[0], -x[1]))
+                        for kw_hit, _neg_i, r in scored_rows[: max(quotes_per_section * 4, 6)]:
+                            try:
+                                fj = json.loads(r[9] or "{}")
+                            except json.JSONDecodeError:
+                                fj = {}
+                            p1_sec_cands_q.append(
+                                PayloadHit(
+                                    chunk_id=str(r[0]),
+                                    doc_id=str(r[1]),
+                                    section_id=str(r[2]),
+                                    start_record_id=str(r[3]),
+                                    end_record_id=str(r[4]),
+                                    work=str(fj.get("core.work") or sec_item.work),
+                                    doc_type=str(fj.get("core.doc_type") or sec_item.doc_type),
+                                    canon_tier=int(r[5]),
+                                    status=str(r[6]),
+                                    title_cn=sec_item.title_cn,
+                                    section_title_cn=sec_item.section_title_cn,
+                                    text=str(r[8] or ""),
+                                    score=float(kw_hit + 0.1),
+                                    raw_hash=str(r[7] or ""),
+                                    facets=fj,
+                                )
                             )
-                        )
 
-                q_lists: list[list[PayloadHit]] = []
-                q_weights: list[float] = []
-                q_names: list[str] = []
-                if p1_sec_cands_q:
-                    q_lists.append(p1_sec_cands_q)
-                    q_weights.append(1.15)
-                    q_names.append("p1")
-                if p2_cands:
-                    q_lists.append(p2_cands)
-                    q_weights.append(1.0)
-                    q_names.append("p2")
-                if not q_lists:
-                    return [], []
-                rr_quotes, q_deg = self.reranker.rerank(
-                    canon_query,
-                    q_lists,
-                    pillar_weights=q_weights,
-                    pillar_names=q_names,
-                    query_intent="factual_detail",
-                    query_keywords=kw_tokens,
-                    limit=quotes_per_section,
-                )
-                return [
-                    BriefQuoteItem(
-                        chunk_id=qh.chunk_id,
-                        start_record_id=qh.start_record_id,
-                        end_record_id=qh.end_record_id,
-                        score=round(float(qh.score), 4),
-                        text=qh.text,
+                    # 每章各自保留 P1/P2 去重后的 Top per_sec_pool_cap 条送入单次池化重排
+                    merged_sec: dict[str, PayloadHit] = {}
+                    for h in p2_cands:
+                        merged_sec[h.chunk_id] = h
+                    for h in p1_sec_cands_q:
+                        if h.chunk_id not in merged_sec:
+                            merged_sec[h.chunk_id] = h
+                        elif float(h.score) > float(merged_sec[h.chunk_id].score):
+                            merged_sec[h.chunk_id] = merged_sec[h.chunk_id].model_copy(
+                                update={"score": max(float(h.score), 0.1)}
+                            )
+                    sec_list = sorted(merged_sec.values(), key=lambda x: -float(x.score))[
+                        :per_sec_pool_cap
+                    ]
+                    sec_cands_map[sid_cur] = sec_list
+                    for h in sec_list:
+                        pooled_by_cid.setdefault(h.chunk_id, h)
+
+                pooled_cands = list(pooled_by_cid.values())
+                ce_scores: dict[str, float] = {}
+                if pooled_cands:
+                    rr_quotes, q_deg = self.reranker.rerank(
+                        canon_query,
+                        [pooled_cands],
+                        pillar_weights=[1.0],
+                        pillar_names=["p2"],
+                        query_intent="factual_detail",
+                        query_keywords=kw_tokens,
+                        limit=len(pooled_cands),
+                        pool_limit=len(pooled_cands),
+                        max_per_doc=None,
                     )
-                    for qh in rr_quotes[:quotes_per_section]
-                ], q_deg
-
-            if selected_secs and quotes_per_section > 0:
-                if len(selected_secs) > 1:
-                    q_futs = [pool.submit(_fetch_quotes, s) for s in selected_secs]
-                    for s, qf in zip(selected_secs, q_futs, strict=True):
-                        q_items, q_deg = qf.result()
-                        s.key_quotes = q_items
-                        degraded_modes.extend(q_deg)
-                else:
-                    q_items, q_deg = _fetch_quotes(selected_secs[0])
-                    selected_secs[0].key_quotes = q_items
                     degraded_modes.extend(q_deg)
+                    for qh in rr_quotes:
+                        ce_scores[qh.chunk_id] = float(qh.score)
+
+                for sec_item in selected_secs:
+                    cands_here = sec_cands_map.get(sec_item.section_id, [])
+                    cands_here.sort(
+                        key=lambda h: (
+                            1 if h.chunk_id in ce_scores else 0,
+                            ce_scores.get(h.chunk_id, float(h.score)),
+                            float(h.score),
+                        ),
+                        reverse=True,
+                    )
+                    sec_item.key_quotes = [
+                        BriefQuoteItem(
+                            chunk_id=qh.chunk_id,
+                            start_record_id=qh.start_record_id,
+                            end_record_id=qh.end_record_id,
+                            score=round(ce_scores.get(qh.chunk_id, float(qh.score)), 4),
+                            text=qh.text,
+                        )
+                        for qh in cands_here[:quotes_per_section]
+                    ]
 
         finally:
             if own_pool:

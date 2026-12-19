@@ -38,10 +38,14 @@ uv run python scripts/init_private_space.py
 # 查看推荐后端（Windows CUDA/Vulkan、macOS Metal、Linux CUDA/ROCm/CPU）
 uv run python scripts/local_inference/sidecar.py doctor
 
-# 启动满血双 4B 边车（或改用 --profile balanced / --profile cpu）
-uv run python scripts/local_inference/sidecar.py start --profile full
+# 推荐：使用 config/inference.local.yaml 的 profile=auto 自动按空闲显存切换 full / balanced / cpu
+# 也可以显式指定 --profile full / --profile balanced / --profile cpu
+uv run python scripts/local_inference/sidecar.py start --profile auto
 uv run python scripts/local_inference/sidecar.py status
 ```
+
+- **低显存与省内存模型下载**：显存紧张（空闲 `< 6.2 GB`）的桌面设备推荐运行 `uv run --no-project --with huggingface_hub python scripts/bootstrap.py models --profile balanced --mirror`，仅下载 `4B Embedding + 0.6B Reranker`，彻底规避 WDDM 共享显存溢出。
+- **自定义本地路径与远程兼容 API**：复制 [`config/inference.example.yaml`](../config/inference.example.yaml) 为 `config/inference.local.yaml`，可在其中设置 `runtime.llama_server_path`（指向官方 CUDA 12.x 版，RTX 50/Blackwell 选 CUDA 12.8+），或将 `runtime.backend` 设为 `"remote"` 并填写远程 `embedder.base_url` / `reranker.base_url`、`api_key`、`timeout_sec` 与 `concurrency`，`sidecar.py start` 将自动跳过拉起本地进程。
 
 ### 3. 启动 MCP 网关（通过 `GFL_PROJECT_ROOT` 支持任意路径）
 参考 [`config/mcp_config.example.json`](../config/mcp_config.example.json)，在 MCP 客户端配置中注入 `GFL_PROJECT_ROOT` 即可。
@@ -59,6 +63,6 @@ uv run python scripts/local_inference/sidecar.py status
 ## 五、常见问题排查（Troubleshooting）
 
 1. **误传 0.6B Embedding 报错拦截**：`sidecar.py` 主动抛出 `ValueError` 是预期安全保护，请勿尝试覆盖或绕过。
-2. **找不到 `llama-server`**：检查系统 `PATH` 或通过环境变量显式指定 `GFL_LLAMA_SERVER=/path/to/llama-server`。
+2. **找不到 `llama-server` 或 NVIDIA CUDA 错配**：检查系统 `PATH`、在 `config/inference.local.yaml` 设置 `runtime.llama_server_path`，或设置环境变量 `GFL_LLAMA_SERVER=/path/to/llama-server`。Windows `winget install ggml.llamacpp` 默认提供 Vulkan 版；配备 NVIDIA 显卡用户建议从 `llama.cpp` Releases 下载官方 CUDA 12.x 版本（RTX 50/Blackwell 请选 CUDA 12.8+）并在 `bootstrap.py doctor` 中核查。
 3. **`degraded_modes` 出现 `pillar2_dependency_unavailable` / `pillar3_igraph_unavailable_lite_fallback`**：表示当前环境按预期以纯 SQLite/Python 轻量模式运行；桌面端补全请执行 `uv sync --all-packages`。
 4. **只读保护提示数据库不可写**：`official_canon/` 强制 `?mode=ro` 打开，任何笔记与悬案登记请先确认已运行 `scripts/init_private_space.py` 初始化可写 `cartridges/private_notes/`。

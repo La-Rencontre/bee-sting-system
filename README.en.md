@@ -54,17 +54,21 @@ uv run --no-project --with zstandard python scripts/bootstrap.py data --repo La-
 # uv run --no-project --with zstandard python scripts/bootstrap.py data --repo La-Rencontre/bee-sting-system --core-only
 ```
 
-#### Step 3: Download Local 4B Sidecar Model Weights
+#### Step 3: Download Local Sidecar Model Weights
 
-The system runs local 4B GGUF models for low-latency dense embedding and semantic reranking without burning external API tokens. Users in mainland China can pass `--mirror` to switch to the HuggingFace mirror automatically:
+The system runs local models for low-latency dense embedding and semantic reranking without burning external API tokens. Users in mainland China can pass `--mirror` to use `hf-mirror.com`. For GPUs with < 6.2 GB free VRAM, pass `--profile balanced` (4B Embedder + 0.6B Reranker) to avoid shared memory spillover:
 
 ```bash
+# Default full profile (dual 4B models, requires >= 6.2 GB free VRAM)
 uv run --no-project --with huggingface_hub python scripts/bootstrap.py models --mirror
+
+# Low-VRAM balanced profile (4B Embedding + 0.6B Reranker)
+# uv run --no-project --with huggingface_hub python scripts/bootstrap.py models --profile balanced --mirror
 ```
 
 #### Step 4: Install Dependencies & Browser Runtime
 
-Sync Python workspace dependencies and install the Patchright/Playwright Chromium runtime (used for anti-bot web deep reading):
+Sync runtime Python dependencies and install the Patchright Chromium browser runtime (add `--with-compiler` only if you need offline cartridge compilation tools):
 
 ```bash
 uv run --no-project python scripts/bootstrap.py deps
@@ -125,11 +129,11 @@ uv run --no-project python scripts/bootstrap.py deps
 - When downloading models, **add `--mirror`** (`uv run --no-project --with huggingface_hub python scripts/bootstrap.py models --mirror`) to use `hf-mirror.com`.
 - For static cartridges, `bootstrap.py data` supports `--gh-proxy <prefix>` and resuming interrupted downloads, or you can manually download the `.tar.zst` assets from GitHub Releases and extract them into `cartridges/`.
 
-#### Q3: What if `llama-server` is not found on startup?
-- `llama-server` is the inference server binary from `llama.cpp`.
-- **Windows**: Install via `winget install ggml-org.llama.cpp` or download from the official `llama.cpp` Releases page.
-- **macOS**: Run `brew install llama.cpp`.
-- **Linux**: Install via your package manager or place the `llama.cpp` release binary in `PATH`.
+#### Q3: What if `llama-server` is not found, or I want to use CUDA / a remote API?
+- `llama-server` comes from `llama.cpp`. You can copy `config/inference.example.yaml` to **`config/inference.local.yaml`** to override the binary path, backend, profile, timeouts, concurrency, or remote OpenAI-compatible API endpoints.
+- **Windows**: `winget install ggml.llamacpp` installs the Vulkan build by default; **for NVIDIA GPUs, download the official CUDA 12.x build from [llama.cpp Releases](https://github.com/ggml-org/llama.cpp/releases)** (use CUDA 12.8+ for RTX 50 / Blackwell) and set `runtime.llama_server_path` in `config/inference.local.yaml` (`bootstrap.py doctor` checks for mismatches).
+- **macOS**: Run `brew install llama.cpp` (Apple Silicon uses Metal automatically).
+- **Linux**: Install via your package manager or download the CUDA/ROCm/Vulkan release binary. To use a remote compatible API, set `runtime.backend: remote` and configure `base_url` / `api_key` in `config/inference.local.yaml`.
 
 #### ~~Q4: How do I let the AI read quarantined leaks or datamined drafts (Tier 40)?~~ (Auto-Access Supported)
 - ~~By default, retrieval is capped at `canon_max_tier=30` (official canon and published artbooks) to prevent source contamination.~~

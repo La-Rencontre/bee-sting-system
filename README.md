@@ -80,21 +80,25 @@ uv run --no-project --with zstandard python scripts/bootstrap.py data --repo La-
 # uv run --no-project --with zstandard python scripts/bootstrap.py data --repo La-Rencontre/bee-sting-system --core-only
 ```
 
-#### 步骤三：一键下载本地 4B 边车模型权重
+#### 步骤三：一键下载本地推理边车模型权重
 
-系统使用本地 4B 模型执行超低延迟的密集向量嵌入（Embedding）与语义重排（Reranker），无需消耗外部 API Token。国内用户可添加 `--mirror` 自动使用 HuggingFace 镜像源：
+系统使用本地模型执行密集向量嵌入（Embedding）与语义重排（Reranker），无需消耗外部 API Token。国内用户可添加 `--mirror` 自动使用 HuggingFace 镜像源；**8 GB 以下或后台常驻占用较多显存的机器推荐加 `--profile balanced`**（改下 4B Embedding + 0.6B Reranker，防 WDDM 共享显存溢出）：
 
   
 
 Bash
 
 ```
+# 默认 full 档（双 4B，适合空闲显存 >= 6.2 GB）
 uv run --no-project --with huggingface_hub python scripts/bootstrap.py models --mirror
+
+# 轻量 balanced 档（4B Embedding + 0.6B Reranker，显存紧凑设备推荐）
+# uv run --no-project --with huggingface_hub python scripts/bootstrap.py models --profile balanced --mirror
 ```
 
 #### 步骤四：安装依赖与浏览器内核
 
-一键同步 Python 依赖并安装 Playwright Chromium 浏览器内核（用于外部社区长文反爬深读）：
+一键同步运行态 Python 依赖并安装 Patchright Chromium 浏览器内核（用于外部社区长文反爬深读；仅建库开发者才需加 `--with-compiler`）：
 
   
 
@@ -172,15 +176,15 @@ uv run --no-project python scripts/bootstrap.py deps
 - 静态数据包如果因网络波动中断，支持断点续传。也可在浏览器手动下载 Release 附件解压至 `cartridges/` 目录。
     
 
-#### Q3：启动时提示 `llama-server` command not found？
+#### Q3：启动时提示 `llama-server` command not found，或希望使用 CUDA 版 / 远程 API？
 
-- `llama-server` 是 `llama.cpp` 的推理服务程序。
+- `llama-server` 是 `llama.cpp` 的推理服务程序，支持复制 `config/inference.example.yaml` 为 **`config/inference.local.yaml`** 自定义二进制路径、后端、超时、并发或远程兼容 API。
     
-- Windows 用户：系统会自动下载预编译二进制包或通过 PowerShell 调度；
+- **Windows 用户**：`winget install ggml.llamacpp` 默认安装 Vulkan 通用版；**NVIDIA 显卡推荐从 [llama.cpp Releases](https://github.com/ggml-org/llama.cpp/releases) 下载官方 CUDA 12.x 发行版**（RTX 50 / Blackwell 架构请选 CUDA 12.8+），并在 `config/inference.local.yaml` 设置 `runtime.llama_server_path`（`bootstrap.py doctor` 会自动检测错配）。
     
-- macOS 用户：推荐运行 `brew install llama.cpp`；
+- **macOS 用户**：推荐运行 `brew install llama.cpp`（Apple Silicon 自动启用 Metal）；
     
-- Linux 用户：通过系统包管理器安装或从 llama.cpp Release 页面下载放入环境变量 `PATH`。
+- **Linux 用户**：通过系统包管理器安装或从 `llama.cpp` Releases 下载 CUDA / ROCm / Vulkan 版；如需对接远端 OpenAI/vLLM/Ollama 兼容 API，可在 `config/inference.local.yaml` 将 `runtime.backend` 设为 `remote` 并填写 `base_url` 与 `api_key`。
     
 
 #### ~~Q4：如何让 AI 调阅隔离区废案或泄露档案（Tier 40）？~~（已支持自动调阅）

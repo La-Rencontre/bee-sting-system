@@ -405,6 +405,127 @@ class PillarTwoVectorEngine:
             )
         return out
 
+    def search_chunks_in_sections(
+        self,
+        query_vec: Any,
+        *,
+        section_ids: list[str],
+        canon_max_tier: int = 30,
+        per_section_limit: int = 6,
+    ) -> dict[str, list[PayloadHit]]:
+        """批量在多个 section_id 内单次扫表检索 text_vec 并按章分组返回 Top 切片。"""
+        np = _load_numpy()
+        uniq_sids = list(dict.fromkeys(str(s).strip() for s in section_ids if str(s).strip()))
+        if np is None or not self.is_ready() or not uniq_sids:
+            return {}
+        q = np.asarray(query_vec, dtype=np.float32)
+        if np.isnan(q).any() or np.isinf(q).any():
+            return {}
+        q_norm = float(np.linalg.norm(q))
+        if q_norm > 0.0:
+            q = q / q_norm
+
+        tbl = self._get_table()
+        quoted = ", ".join("'" + sid.replace("'", "''") + "'" for sid in uniq_sids)
+        where_expr = (
+            f"index_in_rag = 1 AND canon_tier <= {int(canon_max_tier)} "
+            f"AND status = 'active' AND section_id IN ({quoted})"
+        )
+        select_cols = [
+            "chunk_id",
+            "doc_id",
+            "section_id",
+            "start_record_id",
+            "end_record_id",
+            "canon_tier",
+            "status",
+            "raw_hash",
+            "facets_json",
+            "text_vec",
+            "_distance",
+        ]
+        batch_limit = max(len(uniq_sids) * max(1, int(per_section_limit)) * 4, 48)
+        arrow_tbl = (
+            tbl.search(q, vector_column_name="text_vec")
+            .where(where_expr, prefilter=True)
+            .select(select_cols)
+            .limit(batch_limit)
+            .to_arrow()
+        )
+        if arrow_tbl.num_rows == 0:
+            return {}
+
+        cols_d = {name: arrow_tbl.column(name).to_pylist() for name in select_cols[:-2]}
+        vec_arr = arrow_tbl.column("text_vec").combine_chunks()
+        list_size = vec_arr.type.list_size
+        v_mat = vec_arr.values.to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+        v_mat = v_mat.reshape(arrow_tbl.num_rows, list_size)
+        scores = (v_mat @ q).tolist()
+
+        by_sec_idx: dict[str, list[tuple[float, int]]] = defaultdict(list)
+        for idx_r in range(arrow_tbl.num_rows):
+            sid = str(cols_d["section_id"][idx_r] or "")
+            if sid:
+                by_sec_idx[sid].append((float(scores[idx_r]), idx_r))
+
+        picked_indices: dict[str, list[int]] = {}
+        wanted_cids: list[str] = []
+        for sid in uniq_sids:
+            items = by_sec_idx.get(sid)
+            if not items:
+                continue
+            items.sort(key=lambda x: -x[0])
+            top_idxs = [idx_r for _sc, idx_r in items[:per_section_limit]]
+            picked_indices[sid] = top_idxs
+            for idx_r in top_idxs:
+                wanted_cids.append(str(cols_d["chunk_id"][idx_r]))
+
+        if not wanted_cids:
+            return {}
+
+        raw_texts: dict[str, str] = {}
+        with open_sqlite_readonly(self.index_p1_db_path) as iconn:
+            ph = ",".join("?" for _ in wanted_cids)
+            for cid, r_txt in iconn.execute(
+                f"SELECT chunk_id, raw_text FROM chunks WHERE chunk_id IN ({ph})",
+                wanted_cids,
+            ).fetchall():
+                raw_texts[str(cid)] = str(r_txt or "")
+
+        out: dict[str, list[PayloadHit]] = {}
+        for sid, idxs in picked_indices.items():
+            sec_hits: list[PayloadHit] = []
+            for idx_r in idxs:
+                cid = str(cols_d["chunk_id"][idx_r])
+                try:
+                    facets = json.loads(cols_d["facets_json"][idx_r] or "{}")
+                except json.JSONDecodeError:
+                    facets = {}
+                sec_hits.append(
+                    PayloadHit(
+                        chunk_id=cid,
+                        doc_id=str(cols_d["doc_id"][idx_r]),
+                        section_id=sid,
+                        start_record_id=str(cols_d["start_record_id"][idx_r]),
+                        end_record_id=str(cols_d["end_record_id"][idx_r]),
+                        space_id=self.space_id,
+                        work=str(facets.get("core.work") or "unknown"),
+                        doc_type=str(facets.get("core.doc_type") or "story"),
+                        canon_tier=int(cols_d["canon_tier"][idx_r]),
+                        status=str(cols_d["status"][idx_r]),
+                        title_cn=str(facets.get("core.title_cn") or cols_d["doc_id"][idx_r]),
+                        section_title_cn=str(facets.get("core.section_title_cn") or sid),
+                        text=raw_texts.get(cid, ""),
+                        score=round(float(scores[idx_r]), 4),
+                        entity_ids=list(facets.get("lore.entity_ids") or []),
+                        cg_refs=list(facets.get("lore.cg_refs") or []),
+                        raw_hash=str(cols_d["raw_hash"][idx_r] or ""),
+                        facets=facets,
+                    )
+                )
+            out[sid] = sec_hits
+        return out
+
     def search_vector(
         self,
         query: str,

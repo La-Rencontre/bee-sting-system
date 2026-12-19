@@ -228,48 +228,9 @@ def _jieba_seg(text: str) -> str:
 
 def _ensure_private_space_lazy(space_dir: Path, *, space_id: str = "private_notes") -> None:
     """在审批写入前按需懒初始化空的私有动态空间。"""
-    from gfl_compiler.db.sqlite_store import init_ledger_db
-    from gfl_compiler.projector.projector_p1 import INDEX_P1_SCHEMA
+    from gfl_engine.ingest import ensure_space_initialized
 
-    space_dir.mkdir(parents=True, exist_ok=True)
-    ledger_path = space_dir / "ledger.db"
-    index_path = space_dir / "index_p1.db"
-    manifest_path = space_dir / "manifest.json"
-    ts = _utc_now_iso()
-    lconn = init_ledger_db(ledger_path)
-    iconn = sqlite3.connect(str(index_path))
-    try:
-        iconn.executescript(INDEX_P1_SCHEMA)
-        for conn in (lconn, iconn):
-            conn.execute(
-                "INSERT OR REPLACE INTO db_meta (key, value, updated_at) VALUES (?, ?, ?)",
-                ("schema_version", "2.0", ts),
-            )
-            conn.execute(
-                "INSERT OR REPLACE INTO db_meta (key, value, updated_at) VALUES (?, ?, ?)",
-                ("space_id", space_id, ts),
-            )
-        lconn.commit()
-        iconn.commit()
-    finally:
-        lconn.close()
-        iconn.close()
-    if not manifest_path.exists():
-        manifest_path.write_text(
-            json.dumps(
-                {
-                    "schema_version": "2.0",
-                    "space_id": space_id,
-                    "access_mode": "readwrite",
-                    "ledger_db": "ledger.db",
-                    "index_p1_db": "index_p1.db",
-                    "created_at": ts,
-                },
-                ensure_ascii=False,
-                indent=2,
-            ),
-            encoding="utf-8",
-        )
+    ensure_space_initialized(space_dir, space_id=space_id)
 
 
 def _resolve_private_paths(
@@ -340,7 +301,7 @@ def _approve_document_ingest(
     space_dir: Path | None,
 ) -> dict[str, Any]:
     """文档级 ingest 提案的统一执行管线（防线 -> 校验 -> 账本+P1 -> M3/跳过）。"""
-    from gfl_compiler.ingest import (
+    from gfl_engine.ingest import (
         apply_ledger_and_p1_delta,
         apply_m3_delta,
         checkpoint_and_rebuild_manifest,

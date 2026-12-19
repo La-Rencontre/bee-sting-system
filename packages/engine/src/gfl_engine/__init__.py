@@ -14,6 +14,15 @@ from gfl_engine.envelope import (
 )
 from gfl_engine.equivalences import EntityEquivalenceMap
 from gfl_engine.glossary import GlossaryIndex
+from gfl_engine.inference_config import (
+    EmbedderEndpointConfig,
+    InferenceConfig,
+    RerankerEndpointConfig,
+    RuntimeInferenceConfig,
+    find_llama_server,
+    is_local_url,
+    load_inference_config,
+)
 from gfl_engine.pillars.pillar2_vector import (
     INTENT_VIEW_WEIGHTS,
     PillarTwoVectorEngine,
@@ -33,8 +42,10 @@ __all__ = [
     "BonusSignals",
     "CrossSpaceReranker",
     "EmbedderClient",
+    "EmbedderEndpointConfig",
     "EntityEquivalenceMap",
     "GlossaryIndex",
+    "InferenceConfig",
     "MultiSpaceEngine",
     "PayloadHit",
     "PillarOneEngine",
@@ -42,13 +53,18 @@ __all__ = [
     "PillarTwoVectorEngine",
     "QuarantineSample",
     "QuarantineSignal",
+    "RerankerEndpointConfig",
     "RetconAlert",
+    "RuntimeInferenceConfig",
     "SearchEnvelope",
     "SpaceConfig",
     "SpaceRegistry",
     "__version__",
     "compact_bonus_signals",
     "estimate_tokens",
+    "find_llama_server",
+    "is_local_url",
+    "load_inference_config",
     "open_sqlite_readonly",
     "resolve_view_weights",
     "to_readonly_sqlite_uri",

@@ -8,12 +8,14 @@ import os
 import re
 import threading
 import time
+import weakref
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Literal
 
 import httpx
 
 from gfl_engine.envelope import PayloadHit, estimate_tokens
+from gfl_engine.inference_config import is_local_url
 from gfl_engine.sqlite_uri import is_low_memory_mode
 
 QWEN3_RERANK_INSTRUCT = (
@@ -126,11 +128,16 @@ def _extract_yes_no_score(resp_json: dict[str, Any]) -> float | None:
     yes_prob = 0.0
     no_prob = 0.0
 
-    # 1) llama.cpp 原生 /completion 格式
+    # 1) llama.cpp 原生 /completion 格式（兼容旧版 top_probs/probs 与新版 top_logprobs）
     comp_probs = resp_json.get("completion_probabilities")
     if isinstance(comp_probs, list) and comp_probs:
         first = comp_probs[0]
-        top_list = first.get("top_probs") or first.get("probs") or []
+        top_list = (
+            first.get("top_probs")
+            or first.get("probs")
+            or first.get("top_logprobs")
+            or []
+        )
         for entry in top_list:
             tok = str(entry.get("tok_str") or entry.get("token") or "").strip().lower()
             if "prob" in entry:
@@ -183,22 +190,50 @@ class CrossSpaceReranker:
         model_id: str = "Qwen/Qwen3-Reranker-4B",
         protocol: Literal["auto", "rerank", "qwen3_logprob"] | None = None,
         timeout: float = 25.0,
+        connect_timeout: float = 4.0,
+        concurrency: int | None = None,
     ) -> None:
-        self.rerank_url = (rerank_url or os.environ.get("GFL_RERANK_API_BASE") or "").rstrip("/")
-        self.api_key = api_key or os.environ.get("GFL_RERANK_API_KEY") or ""
+        self.rerank_url = (
+            rerank_url
+            if rerank_url is not None
+            else (os.environ.get("GFL_RERANK_API_BASE") or "")
+        ).rstrip("/")
+        self.api_key = (
+            api_key if api_key is not None else (os.environ.get("GFL_RERANK_API_KEY") or "")
+        )
         self.model_id = model_id
         raw_proto = protocol or os.environ.get("GFL_RERANK_PROTOCOL") or "auto"
         self.protocol = raw_proto if raw_proto in {"auto", "rerank", "qwen3_logprob"} else "auto"
-        self.timeout = timeout
+        self.timeout = float(timeout)
+        self.connect_timeout = float(connect_timeout)
+        self._configured_concurrency = (
+            int(concurrency) if concurrency is not None and int(concurrency) > 0 else None
+        )
+        self._detected_slot_count: int | None = None
         self._rerank_endpoint_unsupported = False
         self._native_completion_unsupported = False
         self._client: httpx.Client | None = None
         self._tls = threading.local()
+        self._tracked_clients: list[httpx.Client] = []
         self._state_lock = threading.Lock()
         self._slot_probed = False
         raw_max_tok = os.environ.get("GFL_RERANK_MAX_PROMPT_TOKENS", "").strip()
         self._prompt_token_budget: int = int(raw_max_tok) if raw_max_tok.isdigit() else 420
-        self._inflight_sem = threading.BoundedSemaphore(4)
+        init_sem = max(4, (self._configured_concurrency or 2) * 2)
+        self._inflight_sem = threading.BoundedSemaphore(init_sem)
+        weakref.finalize(self, self._close_all_clients, self._tracked_clients)
+
+    @staticmethod
+    def _close_all_clients(clients: list[httpx.Client]) -> None:
+        for cli in clients:
+            with contextlib.suppress(Exception):
+                if not getattr(cli, "is_closed", False):
+                    cli.close()
+        clients.clear()
+
+    def close(self) -> None:
+        with self._state_lock:
+            self._close_all_clients(self._tracked_clients)
 
     def _get_client(self) -> httpx.Client:
         if self._client is not None and not getattr(self._client, "is_closed", False):
@@ -206,13 +241,13 @@ class CrossSpaceReranker:
         cli = getattr(self._tls, "client", None)
         if cli is None or getattr(cli, "is_closed", False):
             cli = httpx.Client(
-                timeout=httpx.Timeout(self.timeout, connect=0.5),
-                limits=httpx.Limits(max_connections=8, max_keepalive_connections=4),
-                trust_env=(
-                    "127.0.0.1" not in self.rerank_url and "localhost" not in self.rerank_url
-                ),
+                timeout=httpx.Timeout(self.timeout, connect=self.connect_timeout),
+                limits=httpx.Limits(max_connections=12, max_keepalive_connections=6),
+                trust_env=not is_local_url(self.rerank_url),
             )
             self._tls.client = cli
+            with self._state_lock:
+                self._tracked_clients.append(cli)
         return cli
 
     def _detect_prompt_budget(self, client: Any, base: str, headers: dict[str, str]) -> int:
@@ -223,14 +258,14 @@ class CrossSpaceReranker:
             if self._slot_probed:
                 return self._prompt_token_budget
             self._slot_probed = True
-            if hasattr(client, "get") and (
-                "127.0.0.1" in base or "localhost" in base
-            ):
+            if hasattr(client, "get") and is_local_url(base):
                 with contextlib.suppress(Exception):
                     r = client.get(f"{base}/slots", headers=headers)
                     if r.is_success:
                         slots = r.json()
                         if isinstance(slots, list):
+                            if len(slots) > 0:
+                                self._detected_slot_count = len(slots)
                             ctxs = [
                                 int(s["n_ctx"])
                                 for s in slots
@@ -238,8 +273,8 @@ class CrossSpaceReranker:
                             ]
                             if ctxs:
                                 slot_ctx = min(ctxs)
-                                # Qwen3 tokenizer 比启发式略密，保守预留 30% 给模板/EOS 与并发槽余量
-                                self._prompt_token_budget = min(880, max(240, int(slot_ctx * 0.70)))
+                                # 保守预留 30% 并封顶 420 tokens，防止大槽膨胀 prefill
+                                self._prompt_token_budget = min(420, max(240, int(slot_ctx * 0.70)))
             return self._prompt_token_budget
 
     @staticmethod
@@ -428,10 +463,14 @@ class CrossSpaceReranker:
                     )
                 if nat_resp.is_success:
                     score_val = _extract_yes_no_score(nat_resp.json())
+                    if score_val is None:
+                        with self._state_lock:
+                            self._native_completion_unsupported = True
                 elif nat_resp.status_code in {404, 405, 501} or (
                     nat_resp.status_code == 400 and self._is_context_overflow_resp(nat_resp) is None
                 ):
-                    self._native_completion_unsupported = True
+                    with self._state_lock:
+                        self._native_completion_unsupported = True
 
             if score_val is None:
                 oai_resp = _post_with_retry(
@@ -467,9 +506,14 @@ class CrossSpaceReranker:
             return (score_val, h)
 
         raw_conc = os.environ.get("GFL_RERANK_CONCURRENCY", "").strip()
-        workers = (
-            max(1, int(raw_conc)) if raw_conc.isdigit() else (1 if is_low_memory_mode() else 2)
-        )
+        if raw_conc.isdigit() and int(raw_conc) > 0:
+            workers = max(1, int(raw_conc))
+        elif self._configured_concurrency is not None:
+            workers = self._configured_concurrency
+        elif self._detected_slot_count is not None and is_local_url(base):
+            workers = max(1, min(self._detected_slot_count, 4))
+        else:
+            workers = 1 if is_low_memory_mode() else 2
         scored: list[tuple[float, PayloadHit]] = []
         if workers > 1 and len(candidates) > 2:
             # 先单发第 1 条填充 cache_prompt 公共前缀，再双槽并发其余候选
@@ -518,6 +562,8 @@ class CrossSpaceReranker:
         query_intent: str = "auto",
         query_keywords: list[str] | None = None,
         limit: int = 8,
+        pool_limit: int | None = None,
+        max_per_doc: int | None = 3,
     ) -> tuple[list[PayloadHit], list[str]]:
         """融合多支柱/多空间候选：RRF 消融均衡入池，P3单路槽位隔离，优先外部精排服务。"""
         degraded: list[str] = []
@@ -555,7 +601,10 @@ class CrossSpaceReranker:
             return [], degraded
 
         low_mem = is_low_memory_mode()
-        pool_size = min(max(limit, 6), 8) if low_mem else min(max(limit * 3, 16), 20)
+        if pool_limit is not None:
+            pool_size = max(1, int(pool_limit))
+        else:
+            pool_size = min(max(limit, 6), 8) if low_mem else min(max(limit * 3, 16), 20)
         max_doc_chars = 260 if low_mem else 420
         p3_only_cap = min(4, max(1, pool_size // 4))
         has_p1_or_p2 = any(pn in {"p1", "p2"} for pn, _ in pillar_ranked)
@@ -565,7 +614,6 @@ class CrossSpaceReranker:
         seen_sel: set[str] = set()
         doc_counts: dict[str, int] = {}
         p3_only_count = 0
-        max_per_doc = 3
 
         def _is_p3_only(k: str) -> bool:
             return has_p1_or_p2 and hit_pillars.get(k) == {"p3"}
@@ -578,7 +626,11 @@ class CrossSpaceReranker:
             if enforce_p3_cap and is_p3_only and p3_only_count >= p3_only_cap:
                 return False
             did = hit_by_key[k].doc_id
-            if enforce_doc_cap and doc_counts.get(did, 0) >= max_per_doc:
+            if (
+                enforce_doc_cap
+                and max_per_doc is not None
+                and doc_counts.get(did, 0) >= max_per_doc
+            ):
                 return False
             selected_keys.append(k)
             seen_sel.add(k)
@@ -638,7 +690,8 @@ class CrossSpaceReranker:
                 if self.protocol in {"auto", "rerank"} and not self._rerank_endpoint_unsupported:
                     reordered = self._rerank_via_endpoint(client, headers, query, candidates, limit)
                     if reordered is None and self.protocol == "auto":
-                        self._rerank_endpoint_unsupported = True
+                        with self._state_lock:
+                            self._rerank_endpoint_unsupported = True
                 if reordered is None and self.protocol in {"auto", "qwen3_logprob"}:
                     reordered = self._rerank_via_qwen3_logprob(
                         client,

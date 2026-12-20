@@ -392,7 +392,10 @@ def cmd_deps(args: argparse.Namespace) -> int:
     )
     steps = [
         (sync_cmd, "同步 Workspace Python 依赖"),
-        (["uv", "run", "patchright", "install", "chromium"], "安装 Patchright Chromium 内核"),
+        (
+            ["uv", "run", "--no-sync", "patchright", "install", "chromium"],
+            "安装 Patchright Chromium 内核",
+        ),
     ]
     for cmd, desc in steps:
         print(f"[deps] {desc}: {' '.join(cmd)}")
@@ -404,7 +407,7 @@ def cmd_deps(args: argparse.Namespace) -> int:
     if platform.system() == "Linux":
         print(
             "[info] 若在纯净 Linux / Docker 下启动 Chromium 缺少系统共享库，"
-            "请运行: uv run patchright install-deps chromium"
+            "请运行: uv run --no-sync patchright install-deps chromium"
         )
 
     spaces_yaml = REPO_ROOT / "config" / "spaces.yaml"

@@ -469,14 +469,19 @@ def create_mcp_server(
                         if pim.mode != "RGB":
                             pim = pim.convert("RGB")
                         pim.save(preview_path, format="JPEG", quality=88, optimize=True)
-            rel_disp = f".cache/media_preview/{preview_path.name}"
+            resolved_preview = preview_path.resolve()
+            abs_disp = str(resolved_preview)
+            rel_disp = f".cache/media_preview/{resolved_preview.name}"
+            preview_uri = resolved_preview.as_uri()
             alt_txt = str(
                 info.get("paired_caption")
                 or Path(str(info.get("source_archive") or info["asset_id"])).stem
             )
             display_meta = {
-                "display_path": rel_disp,
-                "markdown_embed": f"![{alt_txt}]({rel_disp})",
+                "display_path": abs_disp,
+                "display_relative_path": rel_disp,
+                "preview_uri": preview_uri,
+                "markdown_embed": f"![{alt_txt}]({preview_uri})",
             }
 
         meta_summary = {
@@ -546,7 +551,9 @@ def create_mcp_server(
         """读取外部网页正文的唯一指定工具（严禁调用宿主原生 web_fetch）。
 
         具备桌面代理、反检测、站点适配与本地凭证，优于无凭证易 403/验证码的原生 web_fetch；
-        请使用 mcp__gfl_lore__fetch_web_page(url, render_js="auto")。
+        请传入目标站点规范直链（勿传入 vertexaisearch.cloud.google.com/grounding-api-redirect/
+        等搜索引擎/Grounding 重定向代理短链），
+        调用方式：mcp__gfl_lore__fetch_web_page(url, render_js="auto")。
         遇 blocked=True 且 needs_interaction=True 时返回 session_id 与 100px 标尺图，
         供 mcp__gfl_lore__interact_web_page 交互解锁（纯文本代理跳过交互）；
         若确认无法解锁或 needs_interaction=False，切换替代公开信源继续检索。

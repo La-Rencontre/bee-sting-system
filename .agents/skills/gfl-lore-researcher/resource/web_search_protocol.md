@@ -53,7 +53,7 @@
    - 高质量社区长文与维基条目是资深玩家的同行研究成果，经一手原文印证的洞察可自然融入正文叙述并用本地 `record_id` 夯实；涉及角色生死、时间线归属等硬事实时回查 `gfl_lore` 核验上下文，未获原文明示的延伸推论自然标明“社区解析/假说”。
 4. **内置网页阅读器与遇阻分流协议（唯一指定 `mcp__gfl_lore__fetch_web_page`，严禁 `web_fetch`）** ：
    *唯一指定 `mcp__gfl_lore__fetch_web_page(url, render_js="auto")`*：
-   - 搜索摘要仅用于选靶，遇到高价值长文（官告、前瞻、NGA 16LAB、IOP Wiki、GF Wiki、PTT、B 站专栏、知乎考据）必须调用 `mcp__gfl_lore__fetch_web_page` 读取正文，严禁调用宿主 `web_fetch`，严禁仅凭截断摘要下结论。
+   - 搜索摘要仅用于选靶，遇到高价值长文（官告、前瞻、NGA 16LAB、IOP Wiki、GF Wiki、PTT、B 站专栏、知乎考据）必须调用 `mcp__gfl_lore__fetch_web_page` 读取正文，严禁调用宿主 `web_fetch`，严禁仅凭截断摘要下结论；**严禁传入搜索引擎/Grounding 重定向代理短链**（如 `vertexaisearch.cloud.google.com/grounding-api-redirect/`），应改用目标站点规范直链或按「站名 + 标题」重搜原站 URL 后再抓取。
    - 默认 `render_js="auto"`：快通道遇 JS 渲染页、访客拦截或人机盾时会自动升级至持久化浏览器过墙并复用本地通行 Cookie。
    *多模态交互接力（`needs_interaction=True`）：
    - 当 `fetch_web_page` 返回 `needs_interaction=True`、`session_id` 及带 `100px` 坐标标尺的视口截图时，先读图确认可交互元素坐标，再调用 `interact_web_page(session_id, action="click"|"type"|"drag"|"scroll", ...)` 解锁正文。

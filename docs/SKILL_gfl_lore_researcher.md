@@ -52,7 +52,7 @@ description: 《少女前线》全系列跨作高可信剧情考据总入口路�
 
 1. **内外双核并列定位（非备胎）与按议题一体协同**：外部联网检索与本地 `gfl_lore` 底账检索**同等重要、互为校准**。无论是宏观剧情、争议裁决还是**单体人物考据**，都必须严格按 `web_search_protocol.md` 在**起手并行或中段切入**联网（**严禁结论定型后末尾打卡泛搜，更严禁零联网直接结案**）；本地底账切片天然碎片化，单查易丢叙事全貌与情感温度，须**按议题分工、严禁拆成“纯本地（禁联网）”和“纯联网（禁查库）”两张皮**，主/子代理把 `gfl_lore` 与联网当左右手**以网促库、以库促网**交替互喂。
 2. **原子拆词降噪（禁整句直搜）**：采用 `[作品]+[角色/活动/章节]+[具体信息类型]` 原子拆词；**人物考据必须包含社区厨力长文/情感解析词**（如 `NGA`、`知乎`、`PTT`、`性格 解析`、`指挥官 情感`），主动规避残条与过时帖。
-3. **强制深读正文（禁宿主 `web_fetch` 与只看摘要）**：`web_search` 仅用于选靶，必须对高价值社区长文/厨力解析或百科调用 **`mcp__gfl_lore__fetch_web_page(url, render_js="auto")`** 读取正文；**严禁调用宿主原生 `web_fetch`**，无论主代理或子代理，任务委托中亦**严禁出现 `web_fetch` 字样**，须同时指定 `mcp__gfl_lore__fetch_web_page` 与 `mcp__gfl_lore__interact_web_page` 及双分支，更严禁仅凭搜索截断摘要定论。
+3. **强制深读正文（禁宿主 `web_fetch` 与只看摘要）**：`web_search` 仅用于选靶，必须对高价值社区长文/厨力解析或百科调用 **`mcp__gfl_lore__fetch_web_page(url, render_js="auto")`** 读取正文；**严禁调用宿主原生 `web_fetch`**，无论主代理或子代理，任务委托中亦**严禁出现 `web_fetch` 字样**，须同时指定 `mcp__gfl_lore__fetch_web_page` 与 `mcp__gfl_lore__interact_web_page` 及双分支，更严禁仅凭搜索截断摘要定论；**严禁向 `fetch_web_page` 传入搜索引擎/Grounding 重定向代理短链**（如 `vertexaisearch.cloud.google.com/grounding-api-redirect/`），应改用目标站点规范直链或按「站名 + 标题」重搜原站 URL 后再抓取。
 4. **遇阻双分支（先看图交互，后换源追搜）**：① `blocked=True` 且 `needs_interaction=True`（含 `session_id` 与 100px 标尺图）先看图调 `mcp__gfl_lore__interact_web_page` 解锁（不设死轮次；无看图能力纯文本代理跳过）；② `needs_interaction=False` 或确认无法解锁时，**禁止停手**，立刻改词排除受阻域转向 IOP Wiki / `web.archive.org` 镜像 / 萌娘百科 / PTT 镜像 / 官方社区 / B 站专栏交叉追搜。
 5. **同行成果融合、核验与尾声图文互证**：高质量社区长文与维基条目是资深玩家的**同行研究成果**，经 `fetch_context` 一手原文印证的洞察自然融入正文叙述（顺手附参考链接溯源）并以 `record_id` 夯实；未获原文明示的延伸推论自然标明“社区解析/假说”。严禁把正文写成批斗或拉踩社区的打假通告，仅用户问及传言或存在影响核心判断的硬事实偏差时平实补充一手口径。凡角色生死与活动结局结论，必须查全后续尾声与 `Re;` 彩蛋并按需调图（`search_media` + `fetch_media_asset`）互证。
 

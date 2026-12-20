@@ -146,7 +146,7 @@ uv run python scripts/bootstrap.py doctor
 
 > **初次部署最容易漏掉的一步**：本系统的完整考据能力由 **「MCP 检索工具」+「根目录 `AGENTS.md` 骨架与 `.agents/skills/` 专职考据技能」** 两部分共同组成。请务必同时完成以下两项配置：
 
-1. **在 AI 客户端 / Harness 工具（Antigravity、Claude Desktop、Claude Code、Cursor、Windsurf、DSH 等）中注册 MCP 服务**（将路径替换为你的实际克隆目录，Windows 请用正斜杠 `/`）：
+1. **在 AI 客户端 / Harness 工具（Antigravity、Claude Desktop、Claude Code、Cursor、Windsurf、DSH 等）中注册 MCP 服务**（与 [`config/mcp_config.example.json`](config/mcp_config.example.json) 写法一致；将路径替换为你的实际克隆目录，Windows 请用正斜杠 `/`）：
 
    ```json
    {
@@ -154,16 +154,21 @@ uv run python scripts/bootstrap.py doctor
        "gfl-lore-assistant": {
          "command": "uv",
          "args": [
+           "run",
            "--directory",
            "C:/bee-sting-system",
-           "run",
            "--no-sync",
+           "--package",
+           "gfl-mcp",
            "gfl-mcp-server"
          ]
        }
      }
    }
    ```
+
+   - `--no-sync --package gfl-mcp` 确保直接复用 `bootstrap.py deps` 装好的纯运行态虚拟环境，不会在 MCP 启动时触发 Workspace 重新同步或拉入 `gfl-compiler`。
+   - 默认无需配置 `env`：服务端会自动定位仓库根目录、`config/spaces.yaml`（缺失回退 `config/spaces.example.yaml`）、`data/staging.db` 与 `config/inference.local.yaml`；如需自定义路径或接入远程推理 API，可按需在 `env` 中追加 `GFL_PROJECT_ROOT`、`GFL_SPACES_CONFIG`、`GFL_STAGING_DB`、`GFL_EMBED_API_BASE`、`GFL_RERANK_API_BASE`、`GFL_RERANK_PROTOCOL`。
 
 2. **将 Harness / AI 客户端的工作区（Workspace / 打开项目文件夹）指向你克隆的 `bee-sting-system` 目录**：
    - 这样客户端会自动加载根目录的 `AGENTS.md`（全局考据宪法与编年史骨架）和 `.agents/skills/`（宏观剧情考据、人物活人感考据、数据策展技能）；

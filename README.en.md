@@ -146,7 +146,7 @@ Once every check reports `OK`, your local backend is ready (run `uv run python s
 
 > **Most common first-time pitfall**: Full lore research relies on **both** the **MCP retrieval tools** and the repository's **`AGENTS.md` constitution + `.agents/skills/` workflows**. Make sure you complete both items below:
 
-1. **Register the MCP server in your AI client / harness** (Antigravity, Claude Desktop, Claude Code, Cursor, Windsurf, DSH, etc.—replace the directory path with your actual clone location, using forward slashes `/` on Windows):
+1. **Register the MCP server in your AI client / harness** (Antigravity, Claude Desktop, Claude Code, Cursor, Windsurf, DSH, etc.—aligned with [`config/mcp_config.example.json`](config/mcp_config.example.json); replace the directory path with your actual clone location, using forward slashes `/` on Windows):
 
    ```json
    {
@@ -154,16 +154,21 @@ Once every check reports `OK`, your local backend is ready (run `uv run python s
        "gfl-lore-assistant": {
          "command": "uv",
          "args": [
+           "run",
            "--directory",
            "C:/bee-sting-system",
-           "run",
            "--no-sync",
+           "--package",
+           "gfl-mcp",
            "gfl-mcp-server"
          ]
        }
      }
    }
    ```
+
+   - `--no-sync --package gfl-mcp` ensures MCP startup directly reuses the runtime-only venv installed by `bootstrap.py deps` without triggering a workspace re-sync of `gfl-compiler`.
+   - No `env` block is required by default: the server auto-resolves the repo root, `config/spaces.yaml` (falling back to `config/spaces.example.yaml`), `data/staging.db`, and `config/inference.local.yaml`. To override paths or point to a remote sidecar, optionally add `GFL_PROJECT_ROOT`, `GFL_SPACES_CONFIG`, `GFL_STAGING_DB`, `GFL_EMBED_API_BASE`, `GFL_RERANK_API_BASE`, and `GFL_RERANK_PROTOCOL` under `env`.
 
 2. **Open / point your AI harness workspace to the cloned `bee-sting-system` folder**:
    - This ensures your host automatically loads `AGENTS.md` and `.agents/skills/` (macro plot research, lived-in character profiling, and data curation workflows).

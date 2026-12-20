@@ -625,6 +625,76 @@ def validate_public_url(url: str, *, via_proxy: bool = False) -> str:
     return raw
 
 
+_GOOGLE_REDIRECT_HOST_RE = re.compile(r"^(?:www\.)?google\.[a-z.]+$", flags=re.IGNORECASE)
+
+
+def _is_grounding_redirect_url(url: str) -> bool:
+    """检测 Google Vertex AI / Grounding 重定向短链（易 404 或失效）。"""
+    parsed = urlparse(str(url or "").strip())
+    if parsed.scheme.lower() not in {"http", "https"}:
+        return False
+    low_host = (parsed.hostname or "").strip().lower().rstrip(".")
+    low_path = (parsed.path or "").lower()
+    return low_host == "vertexaisearch.cloud.google.com" and low_path.startswith(
+        "/grounding-api-redirect/"
+    )
+
+
+def _is_search_redirect_proxy_url(url: str) -> bool:
+    """检测已知搜索引擎 / Grounding 重定向代理短链。"""
+    if _is_grounding_redirect_url(url):
+        return True
+    parsed = urlparse(str(url or "").strip())
+    if parsed.scheme.lower() not in {"http", "https"}:
+        return False
+    low_host = (parsed.hostname or "").strip().lower().rstrip(".")
+    low_path = (parsed.path or "").lower()
+    if _GOOGLE_REDIRECT_HOST_RE.match(low_host) and low_path == "/url":
+        return True
+    if low_host in {"bing.com", "www.bing.com"} and low_path.startswith("/ck/a"):
+        return True
+    if low_host in {"baidu.com", "www.baidu.com"} and low_path == "/link":
+        return True
+    if low_host in {"duckduckgo.com", "www.duckduckgo.com"} and low_path.startswith("/l/"):
+        return True
+    return low_host == "r.search.yahoo.com"
+
+
+def _build_search_redirect_proxy_error(
+    url: str,
+    *,
+    status_code: int | None = None,
+    tier: str = "validation",
+) -> dict[str, Any]:
+    """为搜索引擎/Grounding 重定向代理短链生成清晰的可操作错误提示。"""
+    status_note = f"（HTTP {status_code}）" if status_code else ""
+    out: dict[str, Any] = {
+        "ok": False,
+        "tier": tier,
+        "adapter": "redirect_proxy_guard",
+        "url": url,
+        "title": "",
+        "text": "",
+        "char_count": 0,
+        "truncated": False,
+        "blocked": True,
+        "needs_interaction": False,
+        "reason": "search_redirect_proxy_url",
+        "suggested_next": "use_canonical_url_or_search_by_site_and_title",
+        "error": (
+            f"检测到搜索引擎 / Grounding 重定向代理链接{status_note}，"
+            "此类临时跳转代理链接常发生 404 或失效，无法稳定抓取正文。"
+            "请不要将重定向代理链接（如 vertexaisearch.cloud.google.com/grounding-api-redirect/）"
+            "传入 fetch_web_page，请改用目标站点的规范直链（如 bbs.nga.cn / iopwiki.com / "
+            "zhuanlan.zhihu.com 等），或按「站点名 + 标题」重新检索原站 URL 后再抓取。"
+        ),
+        "session_id": None,
+    }
+    if status_code is not None:
+        out["status_code"] = int(status_code)
+    return out
+
+
 def _cookie_file_path(repo_root: Path) -> Path:
     return Path(repo_root) / "config" / "web_cookies.local.json"
 
@@ -2871,14 +2941,34 @@ class WebPageSessionManager:
         render_js: Literal["auto", "always", "never"] = "auto",
     ) -> tuple[dict[str, Any], bytes | None]:
         """抓取公网网页正文：Tier 1 遇阻或 SPA 空壳时自动升级到 Tier 2 浏览器过墙。"""
+        if _is_grounding_redirect_url(url):
+            return _build_search_redirect_proxy_error(url, tier="validation"), None
+
         via_proxy = False
         if self.http_transport is None:
             via_proxy = bool(_resolve_proxy_for_url(url, for_browser=(render_js == "always")))
         validate_public_url(url, via_proxy=via_proxy)
 
+        is_redirect_proxy = _is_search_redirect_proxy_url(url)
         ptt_mirror_tried = False
         if render_js != "always":
-            t1 = self._fetch_tier1(url)
+            try:
+                t1 = self._fetch_tier1(url)
+            except Exception:
+                if is_redirect_proxy:
+                    return _build_search_redirect_proxy_error(url, tier="tier1_http"), None
+                raise
+            if is_redirect_proxy and (
+                not t1["ok"]
+                or t1["blocked"]
+                or int(t1.get("status_code") or 0) >= 400
+                or _is_search_redirect_proxy_url(str(t1.get("url") or ""))
+            ):
+                sc = int(t1.get("status_code") or 0) or None
+                return (
+                    _build_search_redirect_proxy_error(url, status_code=sc, tier="tier1_http"),
+                    None,
+                )
             if render_js == "never":
                 if t1["blocked"]:
                     mirror_meta = self._try_ptt_mirror_fallback(url, max_chars)
@@ -2946,6 +3036,16 @@ class WebPageSessionManager:
 
         try:
             meta, png = self._run_on_pw_thread(self._fetch_tier2_on_pw_thread, url, max_chars)
+            if is_redirect_proxy and (
+                not meta.get("ok")
+                or meta.get("blocked")
+                or _is_search_redirect_proxy_url(str(meta.get("url") or ""))
+            ):
+                self._run_on_pw_thread(
+                    self._close_session_by_id_on_pw_thread,
+                    meta.get("session_id"),
+                )
+                return _build_search_redirect_proxy_error(url, tier="tier2_browser"), None
             if meta.get("ok") and _is_wiki_landing_redirect(url, str(meta.get("url") or "")):
                 with contextlib.suppress(Exception):
                     t1_retry = self._fetch_tier1(url)

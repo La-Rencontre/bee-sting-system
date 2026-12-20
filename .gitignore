@@ -11,6 +11,9 @@ models/*
 bin/*
 
 # 本地凭证、激活配置与个人环境文件
+.env
+.env.*
+!.env.example
 config/sources.local.yaml
 config/web_cookies.local.json
 config/spaces.yaml

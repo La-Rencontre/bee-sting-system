@@ -113,6 +113,14 @@ _FTS_LOW_IDF_STOPWORDS = frozenset(
         "配图",
         "第一",
         "第一章",
+        "属于",
+        "所属",
+        "隶属",
+        "哪个",
+        "是谁",
+        "是什么",
+        "怎么回事",
+        "干什么",
     }
 )
 _LEADING_VERB_CHARS = frozenset(
@@ -879,21 +887,25 @@ class PillarOneEngine:
 
         # 1) 识别跨作别名与等价实体组（确定性排序，剔除小语种和停用噪声词）
         resolved = self.resolve_entities(raw_parts) if raw_parts else []
-        for item in resolved:
-            q_part = item["query"]
-            ents = item["entities"]
-            if not ents and q_part in _FTS_LOW_IDF_STOPWORDS:
-                continue
+        seen_group_clauses: set[frozenset[str]] = set()
+        seen_eid_groups: set[frozenset[str]] = set()
+
+        def _append_entity_group(
+            q_part_in: str, ents_in: list[dict[str, Any]], *, add_raw_part: bool = True
+        ) -> None:
             grp_terms: list[str] = []
-            clean_q = _sanitize_fts_token(q_part)
-            if clean_q and clean_q not in _FTS_LOW_IDF_STOPWORDS:
-                clause_q = self._fts_clause(clean_q)
-                if clause_q:
-                    grp_terms.append(clause_q)
-                    if clean_q.lower() not in _ULTRA_HIGH_FREQ_OR_SKIP:
-                        raw_or_clauses.append(clause_q)
-            for ent in ents:
+            if add_raw_part:
+                clean_q = _sanitize_fts_token(q_part_in)
+                if clean_q and clean_q not in _FTS_LOW_IDF_STOPWORDS:
+                    clause_q = self._fts_clause(clean_q)
+                    if clause_q:
+                        grp_terms.append(clause_q)
+                        if clean_q.lower() not in _ULTRA_HIGH_FREQ_OR_SKIP:
+                            raw_or_clauses.append(clause_q)
+            grp_eids: set[str] = set()
+            for ent in ents_in:
                 for eq_id in ent.get("equivalent_entity_ids") or [ent["entity_id"]]:
+                    grp_eids.add(str(eq_id))
                     if eq_id not in matched_eids:
                         matched_eids.append(eq_id)
                 cname = str(ent["canonical_name_cn"] or "").strip()
@@ -930,8 +942,39 @@ class PillarOneEngine:
                             if csal.lower() not in _ULTRA_HIGH_FREQ_OR_SKIP:
                                 exp_or_clauses.append(clause_al)
             dedup_g = list(dict.fromkeys(grp_terms))
-            if dedup_g:
-                concept_groups.append(dedup_g[:5])
+            if not dedup_g:
+                return
+            eid_sig = frozenset(grp_eids)
+            clause_sig = frozenset(dedup_g[:5])
+            if eid_sig and eid_sig in seen_eid_groups:
+                return
+            if clause_sig in seen_group_clauses:
+                return
+            if eid_sig:
+                seen_eid_groups.add(eid_sig)
+            seen_group_clauses.add(clause_sig)
+            concept_groups.append(dedup_g[:5])
+
+        for item in resolved:
+            q_part = item["query"]
+            ents = item["entities"]
+            if not ents and q_part in _FTS_LOW_IDF_STOPWORDS:
+                continue
+            if not ents and len(q_part) >= 4 and _CJK_CHAR_RE.search(q_part):
+                # 无空格中文自然语言问句（如“魏丝属于什么势力”）：先切词做二次实体解析
+                self._ensure_jieba()
+                sub_cands = [
+                    t.strip()
+                    for t in jieba.cut(q_part)
+                    if len(t.strip()) >= 2 and t.strip() not in _FTS_LOW_IDF_STOPWORDS
+                ]
+                sub_resolved = self.resolve_entities(sub_cands) if sub_cands else []
+                sub_matched = [sr for sr in sub_resolved if sr["entities"]]
+                if sub_matched:
+                    for sr in sub_matched:
+                        _append_entity_group(sr["query"], sr["entities"], add_raw_part=True)
+                    continue
+            _append_entity_group(q_part, ents, add_raw_part=True)
 
         # 2) 对全部查询切分高信噪比中文实词（取消 len(or_clauses)<6 截断，保句中与句尾核心词）
         self._ensure_jieba()
@@ -1006,6 +1049,84 @@ class PillarOneEngine:
             list(dict.fromkeys(matched_eids)),
         )
 
+    def extract_query_entity_groups(self, query: str) -> list[set[str]]:
+        """从查询中抽取显式点名的专有实体等价组（含跨作别名与 entity_id），供精排防偏移护栏使用。"""
+        canon_query, _ = self.equivalences.canonicalize_query(query)
+        raw_parts = [
+            p.strip()
+            for p in re.split(
+                r"[\s/|,，、。；;:：?？!！()（）\"'“”‘’《》【】]+",
+                canon_query,
+            )
+            if p.strip()
+        ]
+        if not raw_parts:
+            return []
+
+        anchor_cats = {
+            "person",
+            "doll",
+            "faction",
+            "org",
+            "organisation",
+            "place",
+            "event",
+            "weapon",
+        }
+        candidates_to_resolve: list[str] = []
+        self._ensure_jieba()
+        for part in raw_parts:
+            if part not in _FTS_LOW_IDF_STOPWORDS:
+                candidates_to_resolve.append(part)
+            if len(part) >= 4 and _CJK_CHAR_RE.search(part):
+                for tok in jieba.cut(part):
+                    t = tok.strip()
+                    if len(t) >= 2 and t not in _FTS_LOW_IDF_STOPWORDS:
+                        candidates_to_resolve.append(t)
+        dedup_cands = list(dict.fromkeys(candidates_to_resolve))
+        if not dedup_cands:
+            return []
+
+        resolved = self.resolve_entities(dedup_cands)
+        groups: list[set[str]] = []
+        seen_eids: set[frozenset[str]] = set()
+        for item in resolved:
+            q_part = str(item["query"] or "").strip()
+            ents = [
+                e
+                for e in item["entities"]
+                if str(e.get("category") or "").lower() in anchor_cats
+            ]
+            if not ents:
+                continue
+            eid_set: set[str] = set()
+            tokens: set[str] = set()
+            if len(q_part) >= 2:
+                tokens.add(q_part.lower())
+            for ent in ents:
+                for eq_id in ent.get("equivalent_entity_ids") or [ent["entity_id"]]:
+                    s_eid = str(eq_id).strip().lower()
+                    if s_eid:
+                        eid_set.add(s_eid)
+                        tokens.add(s_eid)
+                cname = str(ent.get("canonical_name_cn") or "").strip()
+                if len(cname) >= 2:
+                    tokens.add(cname.lower())
+                for al in ent.get("aliases") or []:
+                    s_al = str(al).strip()
+                    if (
+                        len(s_al) >= 2
+                        and len(s_al) <= 24
+                        and not _NON_HIGH_VALUE_FTS_RE.search(s_al)
+                        and not (s_al.isdigit() and s_al not in _VALID_SHORT_NUMERIC_CODES)
+                    ):
+                        tokens.add(s_al.lower())
+            sig = frozenset(eid_set)
+            if sig and sig not in seen_eids and tokens:
+                seen_eids.add(sig)
+                groups.append(tokens)
+        return groups
+
     def _expand_query(
         self, query: str, *, query_intent: str = "auto"
     ) -> tuple[str, list[str], list[str]]:
@@ -1056,7 +1177,7 @@ class PillarOneEngine:
         *,
         works: list[str] | None = None,
         entity_ids: list[str] | None = None,
-        canon_max_tier: int = 30,
+        canon_max_tier: int = 50,
         query_intent: str = "auto",
         limit: int = 8,
         max_tokens: int = 4000,

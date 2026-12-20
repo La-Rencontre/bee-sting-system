@@ -27,6 +27,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="本地只读 ElmoLibrary 根目录路径",
     )
     p_ing.add_argument("--cartridge-dir", type=Path, default=DEFAULT_CARTRIDGE_DIR)
+    p_ing.add_argument(
+        "--index-p1",
+        type=Path,
+        default=None,
+        help="显式指定 index_p1.db 路径（默认自动识别 index_p1.db 或 derived/index_p1.db）",
+    )
     p_ing.add_argument("--skip-p1-facets", action="store_true")
     p_ing.add_argument("--no-copy", action="store_true", help="仅写库与生成清单，不复制媒体文件")
 
@@ -49,6 +55,7 @@ def main() -> int:
             cartridge_dir=args.cartridge_dir,
             update_p1_facets=not args.skip_p1_facets,
             copy_files=not args.no_copy,
+            index_p1_path=args.index_p1,
         )
     elif args.command == "verify-media":
         res = verify_media_pack(args.cartridge_dir, check_hash=not args.quick)

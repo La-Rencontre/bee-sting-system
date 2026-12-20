@@ -305,6 +305,48 @@ class CrossSpaceReranker:
                 return url[: -len(suffix)]
         return url
 
+    @staticmethod
+    def _hit_matches_entity_group(h: PayloadHit, group: set[str]) -> bool:
+        if not group:
+            return False
+        for eid in h.entity_ids or []:
+            if str(eid).strip().lower() in group:
+                return True
+        gpaths = h.facets.get("lore.graph_paths") or []
+        gtri = h.facets.get("lore.graph_triples") or []
+        haystack = " ".join(
+            [
+                h.title_cn or "",
+                h.section_title_cn or "",
+                h.section_summary_cn or "",
+                str(h.facets.get("core.summary_cn") or ""),
+                h.text or "",
+                " ".join(str(p) for p in gpaths),
+                " ".join(str(t) for t in gtri),
+            ]
+        ).lower()
+        return any(tok in haystack for tok in group if ":" not in tok and len(tok) >= 2)
+
+    @classmethod
+    def _apply_entity_grounding(
+        cls,
+        scored: list[tuple[float, PayloadHit]],
+        query_entity_groups: list[set[str]] | None,
+    ) -> list[tuple[float, PayloadHit]]:
+        """当查询显式点名已解析实体时，对完全未命中任何目标实体的模板误匹配候选施加保守衰减。"""
+        if not scored or not query_entity_groups:
+            return scored
+        match_counts = [
+            sum(1 for grp in query_entity_groups if cls._hit_matches_entity_group(h, grp))
+            for _, h in scored
+        ]
+        if not any(cnt > 0 for cnt in match_counts):
+            return scored
+        adjusted: list[tuple[float, PayloadHit]] = []
+        for (sc, h), cnt in zip(scored, match_counts, strict=True):
+            adjusted.append((sc if cnt > 0 else sc * 0.30, h))
+        return adjusted
+
     def _rerank_via_endpoint(
         self,
         client: httpx.Client,
@@ -312,6 +354,8 @@ class CrossSpaceReranker:
         query: str,
         candidates: list[PayloadHit],
         limit: int,
+        *,
+        query_entity_groups: list[set[str]] | None = None,
     ) -> list[PayloadHit] | None:
         base = self._base_root_url()
         url = self.rerank_url if self.rerank_url.endswith("/rerank") else f"{base}/v1/rerank"
@@ -342,15 +386,16 @@ class CrossSpaceReranker:
             return None
         resp.raise_for_status()
         data = resp.json()
-        reordered: list[PayloadHit] = []
+        scored_ep: list[tuple[float, PayloadHit]] = []
         for item in data.get("results") or []:
             idx = int(item["index"])
             if 0 <= idx < len(valid_pairs):
-                h = valid_pairs[idx][0].model_copy(
-                    update={"score": round(float(item["relevance_score"]), 4)}
-                )
-                reordered.append(h)
-        return reordered[:limit] if reordered else None
+                scored_ep.append((float(item["relevance_score"]), valid_pairs[idx][0]))
+        if not scored_ep:
+            return None
+        scored_ep = self._apply_entity_grounding(scored_ep, query_entity_groups)
+        scored_ep.sort(key=lambda x: (-x[0], x[1].canon_tier))
+        return [h.model_copy(update={"score": round(sc, 4)}) for sc, h in scored_ep[:limit]]
 
     def _build_doc_str(
         self,
@@ -365,14 +410,14 @@ class CrossSpaceReranker:
         sec_sum = (h.section_summary_cn or str(h.facets.get("core.summary_cn") or "")).strip()
         if sec_sum:
             extra_parts.append(f"摘要:{sec_sum[:140]}")
-        if query_intent == "entity_relation":
+        if query_intent in {"auto", "entity_relation"}:
             gpaths = h.facets.get("lore.graph_paths") or []
             if gpaths:
-                extra_parts.append("图谱:" + "; ".join(str(p) for p in gpaths[:2]))
+                extra_parts.append("图谱:" + "; ".join(str(p) for p in gpaths[:2])[:90])
             else:
                 gtri = h.facets.get("lore.graph_triples") or []
                 if gtri:
-                    extra_parts.append("关系:" + "; ".join(str(t) for t in gtri[:2]))
+                    extra_parts.append("关系:" + "; ".join(str(t) for t in gtri[:2])[:90])
 
         extra_prefix = ("[" + " | ".join(extra_parts) + "]\n") if extra_parts else ""
         remain = max(120, max_doc_chars - len(extra_prefix))
@@ -391,6 +436,7 @@ class CrossSpaceReranker:
         query_keywords: list[str] | None = None,
         max_doc_chars: int = 420,
         rrf_scores: dict[str, float] | None = None,
+        query_entity_groups: list[set[str]] | None = None,
     ) -> list[PayloadHit] | None:
         base = self._base_root_url()
         native_url = f"{base}/completion"
@@ -549,6 +595,7 @@ class CrossSpaceReranker:
                 final_sc = ce_prob
             blended.append((final_sc, h))
 
+        blended = self._apply_entity_grounding(blended, query_entity_groups)
         blended.sort(key=lambda x: (-x[0], x[1].canon_tier))
         return [h.model_copy(update={"score": round(sc, 4)}) for sc, h in blended[:limit]]
 
@@ -561,6 +608,7 @@ class CrossSpaceReranker:
         pillar_names: list[str] | None = None,
         query_intent: str = "auto",
         query_keywords: list[str] | None = None,
+        query_entity_groups: list[set[str]] | None = None,
         limit: int = 8,
         pool_limit: int | None = None,
         max_per_doc: int | None = 3,
@@ -688,7 +736,14 @@ class CrossSpaceReranker:
                 client = self._get_client()
                 reordered: list[PayloadHit] | None = None
                 if self.protocol in {"auto", "rerank"} and not self._rerank_endpoint_unsupported:
-                    reordered = self._rerank_via_endpoint(client, headers, query, candidates, limit)
+                    reordered = self._rerank_via_endpoint(
+                        client,
+                        headers,
+                        query,
+                        candidates,
+                        limit,
+                        query_entity_groups=query_entity_groups,
+                    )
                     if reordered is None and self.protocol == "auto":
                         with self._state_lock:
                             self._rerank_endpoint_unsupported = True
@@ -703,6 +758,7 @@ class CrossSpaceReranker:
                         query_keywords=query_keywords,
                         max_doc_chars=max_doc_chars,
                         rrf_scores=rrf_scores,
+                        query_entity_groups=query_entity_groups,
                     )
                 if reordered:
                     # 低内存模式窄精排池后，使用 RRF 剩余高质量候选顺延补足至 limit，保障 Recall@10

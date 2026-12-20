@@ -48,6 +48,16 @@ def _print_json(payload: dict[str, Any]) -> None:
     print(json.dumps(payload, ensure_ascii=False, indent=2))
 
 
+def _parse_exclude_doc_ids(raw_items: list[str] | None) -> set[str]:
+    out: set[str] = set()
+    for entry in raw_items or ():
+        for part in str(entry).split(","):
+            cleaned = part.strip()
+            if cleaned:
+                out.add(cleaned)
+    return out
+
+
 def run_scan(
     *,
     ledger_path: Path,
@@ -56,11 +66,13 @@ def run_scan(
     inbox_dir: Path | None = None,
     config_dir: Path | None = None,
     source_name: str = "elmolibrary",
+    exclude_doc_ids: set[str] | None = None,
 ) -> dict[str, Any]:
     """段 1：扫描原始 ElmoLibrary/site/data 与/或 inbox/，输出四桶差量与三轴缺口清单。"""
     if elmo_dir is None and inbox_dir is None:
         raise ValueError("scan 至少需要提供 --elmo-dir 或 --inbox 之一")
 
+    excluded = {x.strip() for x in (exclude_doc_ids or set()) if x.strip()}
     candidates: list[IngestMutation] = []
     aux_meta: dict[str, Any] = {}
     if elmo_dir is not None:
@@ -75,6 +87,16 @@ def run_scan(
             validation_mode="flexible",
         )
         candidates.extend(inbox_muts)
+
+    excluded_matched: list[str] = []
+    if excluded:
+        filtered: list[IngestMutation] = []
+        for m in candidates:
+            if m.doc_id in excluded:
+                excluded_matched.append(m.doc_id)
+            else:
+                filtered.append(m)
+        candidates = filtered
 
     report = diff_elmo_candidates(
         Path(ledger_path),
@@ -129,6 +151,7 @@ def run_scan(
         "counts": report.counts,
         "blocked_count": len(report.blocked),
         "delta_candidates": len(delta_muts),
+        "excluded_doc_ids": sorted(excluded_matched),
         "gaps_summary": {
             "missing_year_docs": len(gaps["missing_year_docs"]),
             "unbound_speakers": len(gaps["unbound_speakers"]),
@@ -419,6 +442,12 @@ def build_parser() -> argparse.ArgumentParser:
     ps.add_argument("--config-dir", type=Path, default=PROJECT_ROOT / "config")
     ps.add_argument("--out-dir", type=Path, default=None, help="输出 run 目录")
     ps.add_argument("--source-name", default="elmolibrary")
+    ps.add_argument(
+        "--exclude-doc-ids",
+        action="append",
+        default=[],
+        help="可选：排除指定 doc_id（支持逗号分隔或多次传入，供版本截断使用）",
+    )
 
     # 2) export-brief
     pb = sub.add_parser("export-brief", help="导出轻量三轴样本简报与 JSON Schema / 模板")
@@ -456,6 +485,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--workspace-dir",
         type=Path,
         default=PROJECT_ROOT / "data" / "staging_workspace",
+    )
+    pv.add_argument(
+        "--index-p1",
+        type=Path,
+        default=None,
+        help="显式指定工作态 index_p1.db 路径（默认自动识别 index_p1.db 或 derived/index_p1.db）",
     )
     pv.add_argument("--config-dir", type=Path, default=PROJECT_ROOT / "config")
     pv.add_argument("--approve", action="store_true", help="显式人工批准写入工作态（默认仅干跑）")
@@ -567,6 +602,7 @@ def main(argv: list[str] | None = None) -> int:
             inbox_dir=args.inbox,
             config_dir=args.config_dir,
             source_name=args.source_name,
+            exclude_doc_ids=_parse_exclude_doc_ids(args.exclude_doc_ids),
         )
         _print_json(res)
         return 0
@@ -613,6 +649,7 @@ def main(argv: list[str] | None = None) -> int:
             run_dir=args.run_dir,
             proposal=proposal,
             workspace_dir=args.workspace_dir,
+            index_p1_path=args.index_p1,
             config_dir=args.config_dir,
             approve=args.approve,
             allow_official_canon=args.allow_official_canon,

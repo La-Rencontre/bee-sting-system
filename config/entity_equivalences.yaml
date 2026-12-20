@@ -2,11 +2,7 @@ schema_version: '1.0'
 read_only_overlay: true
 generated_by: scripts/eval/build_entity_equivalences.py
 source_audit: data/derived/wo09_entity_alias_audit.json
-# 重要勘误说明（WO-11 底账实证）：
-# char:noylu（诺耶露 / Noylu，三女神观测对象 G-214）与 doll:rc_lige（黎格 / Liga，
-# 需佩戴“意识阻隔器”以防诺耶露母体探测其虚识图景的同源个体）分属不同人物，
-# 严禁将两者混并在同一等价组或把 Liga 归为 char:noylu 别名。
-group_count: 26
+group_count: 28
 groups:
 - group_id: eq:莱娜
   canonical_entity_id: person:person-莱娜
@@ -324,6 +320,38 @@ groups:
   - Lind
   - 琳德
   note: 跨作等价展开：AA-12 <-> 琳德（底账只读并联）
+- group_id: eq:卡萝
+  canonical_entity_id: person:person-卡萝
+  canonical_name_cn: 卡萝
+  member_entity_ids:
+  - person:person-卡萝
+  - person:person-MDR
+  extra_aliases:
+  - MDR
+  - Kuro
+  - 卡萝
+  - クロ
+  - 쿠로
+  - 阈限风暴
+  note: 跨作等价展开：少前1 MDR <-> 云图计划 卡萝 <-> 追放 卡萝（武器：阈限风暴；g2-event-2035 中可露凯与 C19 均实证其前身代号
+    MDR）
+- group_id: eq:莉丝贝特
+  canonical_entity_id: person:person-莉丝贝特
+  canonical_name_cn: 莉丝贝特
+  member_entity_ids:
+  - person:person-莉丝贝特
+  - person:person-Kar98k
+  extra_aliases:
+  - Kar98k
+  - Kar98K
+  - 98k
+  - Lisbeth
+  - 莉丝贝特
+  - 小莉丝贝特
+  - 大莉丝贝特
+  - 小卡尔
+  note: 跨作等价展开：少前1 Kar98k（曾称卡尔，另可并行操纵娇小备用素体小卡尔/小莉丝贝特） <-> 追放 莉丝贝特（g2-main-129 入职国安局时签名为莉丝贝特；刻意未绑定单名“卡尔”以免与既有
+    person:person-卡尔 冲突）
 category_overrides:
   organisation:seed-克鲁格: person
 alias_supplements:

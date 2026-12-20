@@ -7,7 +7,7 @@ sources_summary:
 - official_canon/ledger.db (fc:codex:main, rc:codex:main, gfl1:codex:client_extras,
   artbook)
 - 'Excluded: ElmoLibrary/site/data/dict/* & dict_*.js (general language lookup tables)'
-term_count: 471
+term_count: 479
 terms:
 - term_id: term:collapse_fluid
   canonical_cn: 坍塌液
@@ -4272,3 +4272,76 @@ terms:
   summary_cn: 「咯咯？咯~咯~咯~咯~（较量舞步？那就来吧！）」 拥有提供护盾和提升战斗力的能力，平日可用于舞蹈培训和形象美化。
   sources:
   - gfl1:codex:client_extras
+- term_id: term:threshold_storm
+  canonical_cn: 阈限风暴
+  category: weapon
+  aliases:
+  - 卡萝专武
+  summary_cn: 《少前2：追放》中卡萝（前身 MDR）使用的专属无托突击步枪名称。
+  sources:
+  - gfl2:doll:g2-doll-kuro
+  - gfl2:event:g2-event-2035
+- term_id: term:taurida_group
+  canonical_cn: 陶里达集团
+  category: organisation
+  aliases:
+  - 陶里达公司
+  - 陶里达集团通讯公司
+  summary_cn: 刻赤市最大的电子设备与通讯供应商（商标为银色海鸥），曾投资 2064–2066 年旧网改造工程，在工程终止后获得奥普克海岸欧洲六号机房所有权并暗中运行
+    ECHO-7 监听系统。
+  sources:
+  - gfl2:event:g2-event-2035
+- term_id: term:isbanxiao
+  canonical_cn: 伊斯斑枭
+  category: faction
+  aliases:
+  - 伊斯斑枭工程队
+  summary_cn: 2066 年因违反国家安全法被勒令破产的企业部分成员流窜至黄区组建的团体，卷入 2065 年克里米亚监听网泄密及 2075 年奥普克海岸欧洲六号机房突袭事件。
+  sources:
+  - gfl2:event:g2-event-2035
+- term_id: term:echo_7
+  canonical_cn: ECHO-7
+  category: technology
+  aliases:
+  - ECHO-7系统
+  summary_cn: 部署于奥普克海岸旧网欧洲六号机房地下 4 层中枢的监听与数据处理系统，由辅助人形 C19 协助运维，在《直播重连世界海》中随基地放弃而停摆。
+  sources:
+  - gfl2:event:g2-event-2035
+- term_id: term:old_net_eur6
+  canonical_cn: 欧洲六号机房
+  category: place
+  aliases:
+  - EUR NO.6
+  - 黑海根服务器
+  - 奥普克海岸
+  summary_cn: 位于奥普克海岸的三战前旧网黑海根服务器设施，2064–2066 年旧网改造工程期间曾铺设海底光缆扩容，2066 年 8 月按备忘录 OB-STREAM-SYS-2066
+    名义废弃后被陶里达集团转为地下机房。
+  sources:
+  - gfl2:event:g2-event-2035
+- term_id: term:weaving_bureau
+  canonical_cn: 织网局
+  category: organisation
+  aliases:
+  - 赛诺菲与法本信息处理中心
+  summary_cn: 赛诺菲与法本集团下属的庞大信息处理中心，在 2075 年《直播重连世界海》尾声中登场，实时汇聚并筛选全球海量信息流。
+  sources:
+  - gfl2:event:g2-event-2035
+- term_id: term:mo_live
+  canonical_cn: MO-live
+  category: technology
+  aliases:
+  - 人形社区匿名版
+  summary_cn: 卡萝在黄区直播并接入格里芬内部直播线路与人形社区匿名版所使用的平台软件。
+  sources:
+  - gfl2:event:g2-event-2035
+  - gfl2:doll:g2-doll-kuro
+- term_id: term:mopu_series
+  canonical_cn: 莫普1.5
+  category: technology
+  aliases:
+  - 莫普
+  - 莫普系列
+  summary_cn: 塞卡科技有限公司独立研发的民用全能服务型器械升级型号，在《密米尔的返演》人形竞技大赛中承担赛场协助与防卫测试任务。
+  sources:
+  - gfl2:main:g2-event-1003
+  - gfl2:main:g2-event-1004

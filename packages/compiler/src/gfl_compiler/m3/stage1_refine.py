@@ -18,7 +18,11 @@ from gfl_compiler.db.sqlite_store import (
     upsert_tag_assertion,
     utc_now_iso,
 )
-from gfl_compiler.m3.llm_runner import JsonLlmRunner, OfflineBatchDeferredError
+from gfl_compiler.m3.llm_runner import (
+    JsonLlmRunner,
+    OfflineBatchDeferredError,
+    OutputTruncatedError,
+)
 from gfl_compiler.m3.telemetry import BudgetGuard, BudgetHardStopError, LiveStatusBoard
 
 PROMPT_VER = "s1_v1"
@@ -315,6 +319,8 @@ def run_stage1(
         )
         est["stage"] = "stage1_refine"
         est["rule_chunks_pending"] = pending_rule_count
+        est["pending_sections"] = len({c["section_id"] for b in all_batches for c in b["chunks"]})
+        est["pending_docs"] = len({b["doc_id"] for b in all_batches})
         return est
 
     init_enrichments_db(enrich_path, recreate=False).close()
@@ -396,15 +402,33 @@ def run_stage1(
         cids = [c["chunk_id"] for c in sub_chunks]
         user_prompt = _build_stage1_user_prompt(batch)
 
-        parsed, used_model, usage = runner.call_json(
-            stage="stage1_refine",
-            batch_id=batch["batch_id"],
-            system_prompt=STAGE1_SYSTEM_PROMPT,
-            user_prompt=user_prompt,
-            high_value=batch["high_value"],
-            max_output_tokens=min(16384, 6144 + 320 * len(sub_chunks)),
-            validator=lambda obj: _validate_stage1_payload(cids, obj),
-        )
+        try:
+            parsed, used_model, usage = runner.call_json(
+                stage="stage1_refine",
+                batch_id=batch["batch_id"],
+                system_prompt=STAGE1_SYSTEM_PROMPT,
+                user_prompt=user_prompt,
+                high_value=batch["high_value"],
+                max_output_tokens=min(16384, 6144 + 320 * len(sub_chunks)),
+                validator=lambda obj: _validate_stage1_payload(cids, obj),
+            )
+        except (OutputTruncatedError, RuntimeError) as exc:
+            if isinstance(exc, (OfflineBatchDeferredError, BudgetHardStopError)):
+                raise
+            if len(sub_chunks) <= 1 or not budget.can_spend_more():
+                raise
+            mid = len(sub_chunks) // 2
+            left_b = {**batch, "batch_id": f"{batch['batch_id']}:L", "chunks": sub_chunks[:mid]}
+            right_b = {**batch, "batch_id": f"{batch['batch_id']}:R", "chunks": sub_chunks[mid:]}
+            res_l = process_batch(left_b)
+            res_r = process_batch(right_b)
+            return {
+                "model": res_r["model"],
+                "usage": {
+                    "cost_usd": float(res_l["usage"].get("cost_usd", 0.0))
+                    + float(res_r["usage"].get("cost_usd", 0.0))
+                },
+            }
 
         by_cid = {str(x["chunk_id"]): x for x in parsed["chunks"]}
         sec_map: dict[str, dict[str, Any]] = {}

@@ -290,8 +290,31 @@ def run_stage4(
     # 2) WAL 截断清理后单向组装至目标输出目录（绝不删除既有 media/ 与 media_manifest.json）
     _checkpoint_sqlite_truncate(ledger_path)
     _checkpoint_sqlite_truncate(index_path)
+    for dst_db_name in ("ledger.db", "index_p1.db"):
+        for suf in ("-wal", "-shm"):
+            stale = cartridge_dir / f"{dst_db_name}{suf}"
+            if stale.exists():
+                with contextlib.suppress(OSError):
+                    stale.unlink()
     shutil.copy2(ledger_path, cartridge_dir / "ledger.db")
     shutil.copy2(index_path, cartridge_dir / "index_p1.db")
+
+    # 同步工作态媒体文件与 media_manifest.json（若存在且与目标不同，增量复制不删旧图）
+    ws_media_dir = ledger_path.parent / "media"
+    dst_media_dir = cartridge_dir / "media"
+    if ws_media_dir.is_dir() and ws_media_dir.resolve() != dst_media_dir.resolve():
+        for src_img in ws_media_dir.rglob("*"):
+            if not src_img.is_file():
+                continue
+            rel = src_img.relative_to(ws_media_dir)
+            dst_img = dst_media_dir / rel
+            if dst_img.is_file() and dst_img.stat().st_size == src_img.stat().st_size:
+                continue
+            dst_img.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src_img, dst_img)
+    ws_mm = ledger_path.parent / "media_manifest.json"
+    if ws_mm.is_file() and ws_mm.resolve() != (cartridge_dir / "media_manifest.json").resolve():
+        shutil.copy2(ws_mm, cartridge_dir / "media_manifest.json")
 
     if ws_lance.is_dir() and ws_lance.resolve() != (cartridge_dir / "vectors.lance").resolve():
         dst_lance = cartridge_dir / "vectors.lance"
@@ -303,7 +326,7 @@ def run_stage4(
             shutil.rmtree(dst_lance)
         staging_lance.rename(dst_lance)
 
-    # 若组装目录含 vectors.lance/chunks，回写统一版 embed_hash 到组装后的 index_p1.db
+    # 若组装目录含 vectors.lance/chunks，回写统一版 embed_hash 到工作态与组装后的 index_p1.db
     if (cartridge_dir / "vectors.lance").is_dir():
         ldb_sync = lancedb.connect(str(cartridge_dir / "vectors.lance"))
         tbls_sync = (
@@ -321,10 +344,11 @@ def run_stage4(
                         strict=True,
                     )
                 )
-                with contextlib.closing(sqlite3.connect(str(cartridge_dir / "index_p1.db"))) as ic:
-                    ic.executemany("UPDATE chunks SET embed_hash = ? WHERE chunk_id = ?", pairs)
-                    ic.commit()
-                _checkpoint_sqlite_truncate(cartridge_dir / "index_p1.db")
+                for p1_target in dict.fromkeys([index_path, cartridge_dir / "index_p1.db"]):
+                    with contextlib.closing(sqlite3.connect(str(p1_target))) as ic:
+                        ic.executemany("UPDATE chunks SET embed_hash = ? WHERE chunk_id = ?", pairs)
+                        ic.commit()
+                    _checkpoint_sqlite_truncate(p1_target)
 
     if ws_hip.is_dir() and ws_hip.resolve() != (cartridge_dir / "hipporag").resolve():
         dst_hip = cartridge_dir / "hipporag"
@@ -334,23 +358,26 @@ def run_stage4(
                 shutil.copy2(hp, dst_hip / hp.name)
 
     tree_pq = stage3_result.get("tree_nodes_parquet")
-    tree_pq_path = (
-        Path(tree_pq)
-        if tree_pq
-        else (repo_root / "data" / "intermediate" / "tree_nodes_vectors.parquet")
-    )
     tree_nodes_count = 0
-    if tree_pq_path.exists() and (cartridge_dir / "vectors.lance").exists():
-        tree_nodes_count = write_tree_nodes_lancedb(cartridge_dir / "vectors.lance", tree_pq_path)
-    elif (cartridge_dir / "vectors.lance").exists():
+    if (cartridge_dir / "vectors.lance").exists():
         ldb = lancedb.connect(str(cartridge_dir / "vectors.lance"))
         tbls = (
             set(ldb.list_tables().tables)
             if hasattr(ldb, "list_tables")
             else set(ldb.table_names())
         )
-        if "tree_nodes" in tbls:
+        if tree_pq and Path(tree_pq).exists():
+            tree_nodes_count = write_tree_nodes_lancedb(
+                cartridge_dir / "vectors.lance", Path(tree_pq)
+            )
+        elif "tree_nodes" in tbls:
             tree_nodes_count = int(ldb.open_table("tree_nodes").count_rows())
+        else:
+            fallback_pq = repo_root / "data" / "intermediate" / "tree_nodes_vectors.parquet"
+            if fallback_pq.exists():
+                tree_nodes_count = write_tree_nodes_lancedb(
+                    cartridge_dir / "vectors.lance", fallback_pq
+                )
 
     prev_mf: dict[str, Any] = {}
     mf_path = cartridge_dir / "manifest.json"
@@ -428,6 +455,10 @@ def run_stage4(
         manifest["media_manifest"] = mm_p.name
         manifest["media_manifest_sha256"] = sha256_file(mm_p)
         manifest.setdefault("media_pack_optional", True)
+        with contextlib.suppress(OSError, json.JSONDecodeError, TypeError, ValueError):
+            mm_obj = json.loads(mm_p.read_text(encoding="utf-8"))
+            if isinstance(mm_obj, dict) and mm_obj.get("total_assets") is not None:
+                manifest["elmo_media_count"] = int(mm_obj["total_assets"])
     mf_path.write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2),
         encoding="utf-8",

@@ -199,7 +199,7 @@ class PillarTwoVectorEngine:
         query_vec: Any,
         *,
         works: list[str] | None = None,
-        canon_max_tier: int = 30,
+        canon_max_tier: int = 50,
         limit: int = 10,
     ) -> list[dict[str, Any]]:
         """在 tree_nodes 表按章节级摘要向量检索并去重返回 section 元数据（无表时返回空列表）。"""
@@ -312,7 +312,7 @@ class PillarTwoVectorEngine:
         query_vec: Any,
         *,
         section_id: str,
-        canon_max_tier: int = 30,
+        canon_max_tier: int = 50,
         limit: int = 6,
     ) -> list[PayloadHit]:
         """在指定 section_id 内按 text_vec 召回精细切片（用于 brief_lore 章内定点台词精选）。"""
@@ -410,7 +410,7 @@ class PillarTwoVectorEngine:
         query_vec: Any,
         *,
         section_ids: list[str],
-        canon_max_tier: int = 30,
+        canon_max_tier: int = 50,
         per_section_limit: int = 6,
     ) -> dict[str, list[PayloadHit]]:
         """批量在多个 section_id 内单次扫表检索 text_vec 并按章分组返回 Top 切片。"""
@@ -532,7 +532,7 @@ class PillarTwoVectorEngine:
         query_vec: Any,
         *,
         works: list[str] | None = None,
-        canon_max_tier: int = 30,
+        canon_max_tier: int = 50,
         query_intent: str = "auto",
         view_weights: tuple[float, float, float] | None = None,
         limit: int = 8,
@@ -928,7 +928,7 @@ class PillarTwoVectorEngine:
         vector_view: Literal["text", "summary", "blend"] = "text",
         exclude_same_doc: bool = True,
         works: list[str] | None = None,
-        canon_max_tier: int = 30,
+        canon_max_tier: int = 50,
         limit: int = 8,
         max_tokens: int = 4000,
     ) -> SearchEnvelope:
@@ -1147,7 +1147,7 @@ class PillarTwoVectorEngine:
         vector_view: Literal["text", "summary", "blend"] = "text",
         exclude_same_doc: bool = True,
         works: list[str] | None = None,
-        canon_max_tier: int = 30,
+        canon_max_tier: int = 50,
         limit: int = 8,
         max_tokens: int = 4000,
     ) -> SearchEnvelope:

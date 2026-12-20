@@ -86,17 +86,127 @@ def find_project_root(start: Path) -> Path:
     return Path.cwd().resolve()
 
 
+def resolve_spaces_config(project_root: Path) -> Path:
+    env_val = os.environ.get("GFL_SPACES_CONFIG", "").strip()
+    if env_val:
+        return Path(env_val).expanduser()
+    primary = project_root / "config" / "spaces.yaml"
+    if primary.exists():
+        return primary
+    example = project_root / "config" / "spaces.example.yaml"
+    if example.exists():
+        return example
+    return primary
+
+
 def setup_default_env(project_root: Path, use_sidecar: bool = True) -> None:
     os.environ.setdefault("GFL_PROJECT_ROOT", str(project_root))
-    os.environ.setdefault("GFL_SPACES_CONFIG", str(project_root / "config" / "spaces.yaml"))
+    os.environ.setdefault("GFL_SPACES_CONFIG", str(resolve_spaces_config(project_root)))
     os.environ.setdefault("GFL_STAGING_DB", str(project_root / "data" / "staging.db"))
-    if use_sidecar:
-        os.environ.setdefault("GFL_EMBED_API_BASE", "http://127.0.0.1:18081/v1")
-        os.environ.setdefault("GFL_RERANK_API_BASE", "http://127.0.0.1:18082")
-        os.environ.setdefault("GFL_RERANK_PROTOCOL", "auto")
-    else:
+    if not use_sidecar:
         for k in NEURAL_ENV_KEYS:
             os.environ.pop(k, None)
+
+
+def _count_index_chunks_ro(index_p1: Path) -> int | None:
+    if not index_p1.is_file():
+        return None
+    try:
+        con = sqlite3.connect(index_p1.resolve().as_uri() + "?mode=ro", uri=True)
+        try:
+            row = con.execute("SELECT COUNT(*) FROM chunks").fetchone()
+            return int(row[0]) if row else None
+        finally:
+            con.close()
+    except Exception:
+        return None
+
+
+def read_cartridge_banner(
+    project_root: Path, spaces_config: Path, *, use_workspace: bool = False
+) -> str:
+    """只读读取 official_canon 卡带（或 --workspace 工作态）摘要，便于核对当前加载版本。"""
+    if use_workspace:
+        ws_dir = project_root / "data" / "derived"
+        ws_ledger = project_root / "data" / "ledger.db"
+        ws_chunks = _count_index_chunks_ro(ws_dir / "index_p1.db")
+        parts = [f"WORKSPACE(ro) path={ws_dir}", f"ledger={ws_ledger.name}"]
+        if ws_chunks is not None:
+            parts.append(f"chunks={ws_chunks}")
+        return " | ".join(parts)
+
+    space_dir = project_root / "cartridges" / "official_canon"
+    if spaces_config.exists():
+        try:
+            from gfl_engine.space_registry import SpaceRegistry
+
+            reg = SpaceRegistry.from_yaml(spaces_config)
+            resolved = reg.resolve_space_dir("official_canon", project_root)
+            if resolved is not None:
+                space_dir = resolved
+        except Exception:
+            pass
+    mf = space_dir / "manifest.json"
+    if not mf.exists():
+        return f"missing ({space_dir})"
+    try:
+        data = json.loads(mf.read_text(encoding="utf-8"))
+        ver = (
+            data.get("release_tag")
+            or data.get("version")
+            or f"schema={data.get('schema_version', '?')}/{data.get('hash_contract_version', '?')}"
+        )
+        chunks = _count_index_chunks_ro(space_dir / "index_p1.db") or (
+            data.get("chunks_count")
+            or data.get("total_chunks")
+            or data.get("updated_chunks_synced")
+        )
+        trees = data.get("tree_nodes_count")
+        media = data.get("elmo_media_count")
+        built = data.get("built_at") or data.get("published_at") or ""
+        parts = [f"path={space_dir}", str(ver)]
+        if chunks is not None:
+            parts.append(f"chunks={chunks}")
+        if trees is not None:
+            parts.append(f"tree={trees}")
+        if media is not None:
+            parts.append(f"media={media}")
+        if built:
+            parts.append(f"built={built}")
+        return " | ".join(parts)
+    except Exception as exc:
+        return f"unreadable ({exc})"
+
+
+def check_workspace_ahead_notice(project_root: Path, spaces_config: Path) -> str | None:
+    """检查工作态 data/derived 是否领先于已发布卡带，提前给出清晰提示。"""
+    ws_p1 = project_root / "data" / "derived" / "index_p1.db"
+    ws_ledger = project_root / "data" / "ledger.db"
+    if not ws_p1.is_file() or not ws_ledger.is_file():
+        return None
+    space_dir = project_root / "cartridges" / "official_canon"
+    if spaces_config.exists():
+        try:
+            from gfl_engine.space_registry import SpaceRegistry
+
+            reg = SpaceRegistry.from_yaml(spaces_config)
+            resolved = reg.resolve_space_dir("official_canon", project_root)
+            if resolved is not None:
+                space_dir = resolved
+        except Exception:
+            pass
+    pub_p1 = space_dir / "index_p1.db"
+    if not pub_p1.is_file():
+        return None
+    ws_cnt = _count_index_chunks_ro(ws_p1)
+    pub_cnt = _count_index_chunks_ro(pub_p1)
+    if ws_cnt is not None and pub_cnt is not None and ws_cnt != pub_cnt:
+        return (
+            f"检测到工作态 data/derived/ 含未发布更新（工作态 {ws_cnt} 片 "
+            f"vs 已发布卡带 {pub_cnt} 片，尚未执行 Stage 4 发布至 cartridges/official_canon/）；"
+            "如需试查工作态新数据请加 --workspace"
+        )
+    return None
 
 
 def add_workspace_src_to_syspath(project_root: Path) -> None:
@@ -220,6 +330,7 @@ def instantiate_engine(
     rerank_url: str,
     *,
     disable_neural: bool = False,
+    use_workspace: bool = False,
 ) -> tuple[Any, str]:
     """Instantiate MultiSpaceEngine matching exact constructor signature."""
     from gfl_engine.space_registry import MultiSpaceEngine
@@ -227,6 +338,10 @@ def instantiate_engine(
     env_overrides: dict[str, str | None] = (
         {k: None for k in NEURAL_ENV_KEYS} if disable_neural else {}
     )
+    extra_paths: dict[str, Any] = {}
+    if use_workspace:
+        extra_paths["official_dir_override"] = project_root / "data" / "derived"
+        extra_paths["official_ledger_override"] = project_root / "data" / "ledger.db"
 
     with temporary_env(env_overrides):
         kwargs = filter_kwargs_for_callable(
@@ -236,6 +351,7 @@ def instantiate_engine(
                 "repo_root": project_root,
                 "embed_url": "" if disable_neural else (embed_url or None),
                 "rerank_url": "" if disable_neural else (rerank_url or None),
+                **extra_paths,
             },
         )
         eng = MultiSpaceEngine(**kwargs)
@@ -268,7 +384,7 @@ class EngineAdapter:
         mode: str = "hybrid",
         query_intent: str = "auto",
         spaces: list[str] | None = None,
-        canon_max_tier: int = 30,
+        canon_max_tier: int = 50,
         limit: int = 5,
         max_tokens: int = 4000,
         seed_record_id: str | None = None,
@@ -331,7 +447,7 @@ class EngineAdapter:
         self,
         query: str,
         *,
-        canon_max_tier: int = 30,
+        canon_max_tier: int = 50,
         max_sections: int = 5,
         quotes_per_section: int = 2,
         max_tokens: int = 3500,
@@ -371,13 +487,16 @@ def lookup_db_section_summary(
     *,
     space_id: str = "official_canon",
     spaces_config: Path | None = None,
+    use_workspace: bool = False,
 ) -> tuple[str, str]:
     """Read-only helper for :show to inspect book_tree_nodes.summary_cn in the hit's space."""
     if not section_id:
         return "", ""
     eff_space = space_id or "official_canon"
     space_dir: Path | None = None
-    if spaces_config and spaces_config.exists():
+    if use_workspace and eff_space == "official_canon":
+        space_dir = project_root / "data" / "derived"
+    elif spaces_config and spaces_config.exists():
         try:
             from gfl_engine.space_registry import SpaceRegistry
 
@@ -498,13 +617,23 @@ def parse_intent_prefix(raw_input: str) -> tuple[str, str, str]:
     return "hybrid", "auto", stripped
 
 
+def sort_hits_by_score_desc(hits: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """按得分从高到低排序命中切片（缺失得分排在末尾）。"""
+
+    def _key(item: dict[str, Any]) -> tuple[bool, float]:
+        sc = extract_hit_fields(item)["score"]
+        return (sc is None, -(sc if sc is not None else float("-inf")))
+
+    return sorted(hits, key=_key)
+
+
 def print_result_block(
     header: str,
     resp: dict[str, Any],
     elapsed_ms: float,
     show_summary: bool = True,
 ) -> None:
-    hits = resp.get("hits", [])
+    hits = sort_hits_by_score_desc(resp.get("hits", []))
     bonus = resp.get("bonus_signals", {})
     degraded = bonus.get("degraded_modes") or []
     q_hits = bonus.get("quarantine_hits")
@@ -711,6 +840,9 @@ def run_ab_query(
         limit=limit,
     )
 
+    resp_a["hits"] = sort_hits_by_score_desc(resp_a.get("hits", []))
+    resp_b["hits"] = sort_hits_by_score_desc(resp_b.get("hits", []))
+
     spaces_label = ",".join(spaces) if spaces else "all"
     print(
         f"\n>>> 查询: {query}  (mode_b={mode_b}, intent={intent}, "
@@ -783,9 +915,13 @@ def print_brief_result(brief: dict[str, Any], elapsed_ms: float) -> None:
     print(f"  [二层·跨作因果子图] 实体({len(ents)}): {', '.join(ents[:10]) or '无'}")
     for p_str in paths:
         print(f"    • {p_str}")
-    sections = brief.get("sections") or []
+    sections = sorted(
+        brief.get("sections") or [],
+        key=lambda s: float(s.get("relevance_score") or 0.0),
+        reverse=True,
+    )
     print("-" * 78)
-    print(f"  [一层/三层·编年章节概览 & 定点台词] 共 {len(sections)} 节:")
+    print(f"  [一层/三层·按得分降序章节概览 & 定点台词] 共 {len(sections)} 节:")
     for idx, sec in enumerate(sections, 1):
         ymin = sec.get("story_year_min")
         ymax = sec.get("story_year_max")
@@ -801,7 +937,12 @@ def print_brief_result(brief: dict[str, Any], elapsed_ms: float) -> None:
         )
         if sec.get("summary_cn"):
             print(f"      摘要: {compact_text(str(sec['summary_cn']), 220)}")
-        for q_idx, qt in enumerate(sec.get("key_quotes") or [], 1):
+        quotes = sorted(
+            sec.get("key_quotes") or [],
+            key=lambda q: float(q.get("score") or 0.0),
+            reverse=True,
+        )
+        for q_idx, qt in enumerate(quotes, 1):
             print(
                 f"      台词#{q_idx} [{qt.get('score', 0.0):.4f}] "
                 f"({qt.get('start_record_id')} .. {qt.get('end_record_id')}):"
@@ -826,7 +967,7 @@ def print_help() -> None:
   :sim <编号> [视图]       -> 取 B 组第 N 条 record_id 执行跨文档向量跳跃 (text|summary|blend)
   :export [文件名]         -> 展开 B 组 Top-K 上下文，导出单轮 Vanilla RAG Prompt
   :export-a [文件名]       -> 展开 A 组 Top-K 上下文，导出纯词法对照单轮 Prompt
-  :tier <数字>             -> 切换 canon_max_tier (默认 30；设 40 可测隔离区/VLM图)
+  :tier <数字>             -> 切换 canon_max_tier (默认 50 全层级可见；设 30 可仅限正史)
   :space <名称|all>        -> 切换检索空间 (all / official_canon / private_notes，支持逗号分隔)
   :k <数字>                -> 切换 Top-K 数量 (默认 5)
   :help                    -> 显示本帮助
@@ -840,7 +981,7 @@ def main() -> int:
     parser.add_argument("--query", "-q", type=str, default="", help="单次非交互查询后退出")
     parser.add_argument("--batch", type=Path, default=None, help="批量问题文件（每行一题）")
     parser.add_argument("--limit", "-k", type=int, default=5, help="Top-K 命中数量（默认 5）")
-    parser.add_argument("--tier", type=int, default=30, help="canon_max_tier（默认 30）")
+    parser.add_argument("--tier", type=int, default=50, help="canon_max_tier（默认 50 全层级）")
     parser.add_argument(
         "--space",
         type=str,
@@ -848,6 +989,12 @@ def main() -> int:
         help="检索空间过滤（默认 all；可传 private_notes / official_canon 或逗号分隔）",
     )
     parser.add_argument("--no-sidecar", action="store_true", help="强制禁用本地推理边车")
+    parser.add_argument(
+        "--workspace",
+        "-w",
+        action="store_true",
+        help="只读挂载工作态 data/ledger.db + data/derived/（用于 Stage 4 发布前验收新数据）",
+    )
     parser.add_argument(
         "--export-on-single", action="store_true", help="--query 模式下自动导出单轮 Prompt"
     )
@@ -858,13 +1005,35 @@ def main() -> int:
     add_workspace_src_to_syspath(project_root)
 
     spaces_config = Path(os.environ["GFL_SPACES_CONFIG"])
-    embed_base = os.environ.get("GFL_EMBED_API_BASE", "")
-    rerank_base = os.environ.get("GFL_RERANK_API_BASE", "")
+    embed_base = ""
+    rerank_base = ""
+    if not args.no_sidecar:
+        try:
+            from gfl_engine.inference_config import load_inference_config
+
+            inf_cfg = load_inference_config(project_root)
+            embed_base = (
+                os.environ.get("GFL_EMBED_API_BASE") or inf_cfg.embedder.base_url or ""
+            ).strip()
+            rerank_base = (
+                os.environ.get("GFL_RERANK_API_BASE") or inf_cfg.reranker.base_url or ""
+            ).strip()
+        except Exception:
+            embed_base = os.environ.get("GFL_EMBED_API_BASE", "http://127.0.0.1:18081/v1")
+            rerank_base = os.environ.get("GFL_RERANK_API_BASE", "http://127.0.0.1:18082")
     log_path = project_root / "data" / "derived" / "simple_rag_ab_log.jsonl"
     export_dir = project_root / "data" / "derived"
 
     print(f"[初始化] 项目根目录: {project_root}")
     print(f"[初始化] 空间配置:   {spaces_config}")
+    print(
+        f"[初始化] 官方卡带:   "
+        f"{read_cartridge_banner(project_root, spaces_config, use_workspace=args.workspace)}"
+    )
+    if not args.workspace:
+        ahead_msg = check_workspace_ahead_notice(project_root, spaces_config)
+        if ahead_msg:
+            print(f"[提示] {ahead_msg}")
     if not args.no_sidecar:
         ok_e, msg_e = check_http_health(embed_base)
         ok_r, msg_r = check_http_health(rerank_base)
@@ -873,16 +1042,17 @@ def main() -> int:
         if not ok_e or not ok_r:
             print(
                 "  提示: 如需满血对照，请先运行: "
-                "uv run python scripts/local_inference/sidecar.py start --profile full"
+                "uv run python scripts/local_inference/sidecar.py start --profile auto"
             )
 
     try:
         hybrid_eng, hybrid_src = instantiate_engine(
             project_root,
             spaces_config,
-            embed_base,
-            rerank_base,
+            "" if args.no_sidecar else "",
+            "" if args.no_sidecar else "",
             disable_neural=args.no_sidecar,
+            use_workspace=args.workspace,
         )
     except Exception as exc:
         print(f"[错误] 实验组 B 引擎初始化失败: {exc}", file=sys.stderr)
@@ -899,6 +1069,7 @@ def main() -> int:
             "",
             "",
             disable_neural=True,
+            use_workspace=args.workspace,
         )
         lexical_adapter = EngineAdapter(lex_eng, f"NoAI-Lexical/{lex_src}", strip_neural_env=True)
         warm_a = lexical_adapter.warmup()
@@ -913,6 +1084,15 @@ def main() -> int:
     last_state: dict[str, Any] = {}
 
     if args.query:
+        if args.query.startswith(":brief "):
+            b_query = args.query.split(maxsplit=1)[1].strip()
+            brief_res, brief_ms = hybrid_adapter.brief(
+                b_query,
+                canon_max_tier=canon_max_tier,
+                max_sections=top_k,
+            )
+            print_brief_result(brief_res, brief_ms)
+            return 0
         last_state = run_ab_query(
             args.query,
             lexical_adapter,
@@ -1020,6 +1200,7 @@ def main() -> int:
                 f["section_id"],
                 space_id=f["space_id"],
                 spaces_config=spaces_config,
+                use_workspace=args.workspace,
             )
             if sec_summary:
                 print(
@@ -1079,6 +1260,25 @@ def main() -> int:
                 max_sections=top_k,
             )
             print_brief_result(brief_res, brief_ms)
+            append_log(
+                log_path,
+                {
+                    "ts": datetime.now().isoformat(timespec="seconds"),
+                    "query": b_query,
+                    "mode_b": "brief",
+                    "canon_max_tier": canon_max_tier,
+                    "limit": top_k,
+                    "brief": {
+                        "ms": round(brief_ms, 2),
+                        "degraded": (brief_res.get("bonus_signals") or {}).get(
+                            "degraded_modes", []
+                        ),
+                        "sections": [
+                            s.get("section_id") for s in (brief_res.get("sections") or [])
+                        ],
+                    },
+                },
+            )
             continue
         if line.startswith(":export"):
             if not last_state:

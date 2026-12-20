@@ -1189,6 +1189,19 @@ def _recompute_parent_tree_nodes(
         )
 
 
+def resolve_space_index_p1_path(cartridge_dir: Path, explicit: Path | None = None) -> Path:
+    """解析目标工作态或卡带目录对应的 index_p1.db 路径（兼容 data/derived/index_p1.db）。"""
+    if explicit is not None:
+        return Path(explicit).resolve()
+    direct = cartridge_dir / "index_p1.db"
+    if direct.exists():
+        return direct
+    derived = cartridge_dir / "derived" / "index_p1.db"
+    if derived.exists():
+        return derived
+    return direct
+
+
 def apply_ledger_and_p1_delta(
     cartridge_dir: Path,
     mutations: list[IngestMutation] | IngestBatch,
@@ -1197,6 +1210,7 @@ def apply_ledger_and_p1_delta(
     jieba_dict_path: Path | None = None,
     enrichments_path: Path | None = None,
     tag_registry_path: Path | None = None,
+    index_p1_path: Path | None = None,
     force: bool = False,
 ) -> DeltaManifest:
     """增量更新 ledger.db 并仅对受影响 doc_id 重投 index_p1.db，输出 DeltaManifest。"""
@@ -1212,7 +1226,8 @@ def apply_ledger_and_p1_delta(
         jieba.load_userdict(str(jieba_dict_path))
 
     ledger_path = resolve_space_ledger_path(cartridge_dir)
-    index_path = cartridge_dir / "index_p1.db"
+    index_path = resolve_space_index_p1_path(cartridge_dir, index_p1_path)
+    index_path.parent.mkdir(parents=True, exist_ok=True)
     _probe_db_unlocked(ledger_path)
     _probe_db_unlocked(index_path)
 
@@ -1610,10 +1625,14 @@ def apply_ledger_and_p1_delta(
                 default_tr = REPO_ROOT / "config" / "tag_registry.yaml"
                 tag_registry_path = default_tr if default_tr.exists() else None
             if enrichments_path is None:
-                default_enr = (
-                    cartridge_dir.parent.parent / "data" / "enrichments" / "enrichments.db"
-                )
-                enrichments_path = default_enr if default_enr.exists() else None
+                for cand_enr in (
+                    cartridge_dir / "enrichments" / "enrichments.db",
+                    cartridge_dir.parent.parent / "data" / "enrichments" / "enrichments.db",
+                    REPO_ROOT / "data" / "enrichments" / "enrichments.db",
+                ):
+                    if cand_enr.exists():
+                        enrichments_path = cand_enr
+                        break
 
             iconn = sqlite3.connect(str(index_path))
             try:

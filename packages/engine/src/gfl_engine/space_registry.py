@@ -288,6 +288,8 @@ class MultiSpaceEngine:
         jieba_dict_path: Path | None = None,
         tag_registry_yaml_path: Path | None = None,
         agents_md_path: Path | None = None,
+        official_dir_override: Path | None = None,
+        official_ledger_override: Path | None = None,
     ) -> None:
         self.repo_root = (repo_root or spaces_config_path.resolve().parent.parent).resolve()
         self.agents_md_path = agents_md_path or (self.repo_root / "AGENTS.md")
@@ -385,11 +387,21 @@ class MultiSpaceEngine:
         self._shared_glossary: GlossaryIndex | None = None
 
         for scfg in self.registry.enabled_spaces():
-            sdir = self.registry.resolve_space_dir(scfg.space_id, self.repo_root)
+            if (
+                official_dir_override is not None
+                and (scfg.space_id == "official_canon" or scfg.access_mode == "read_only")
+            ):
+                sdir = official_dir_override.resolve()
+            else:
+                sdir = self.registry.resolve_space_dir(scfg.space_id, self.repo_root)
             if sdir is None or not sdir.exists():
                 continue
             if scfg.space_id == "official_canon" or scfg.access_mode == "read_only":
-                ledger_p = sdir / "ledger.db"
+                ledger_p = (
+                    official_ledger_override.resolve()
+                    if official_ledger_override is not None
+                    else (sdir / "ledger.db")
+                )
                 index_p = sdir / "index_p1.db"
                 if ledger_p.exists() and index_p.exists():
                     self.official_dir = sdir
@@ -1315,7 +1327,7 @@ class MultiSpaceEngine:
         works: list[str] | None = None,
         entity_ids: list[str] | None = None,
         spaces: list[str] | None = None,
-        canon_max_tier: int = 30,
+        canon_max_tier: int = 50,
         year_min: int | None = None,
         year_max: int | None = None,
         limit: int = 8,
@@ -1729,15 +1741,26 @@ class MultiSpaceEngine:
         ]
 
         # 5) 跨空间纯文本 Cross-Encoder 精排融合（规范化对称查询 + 意图关键词窗口 + P3槽位隔离）
-        kw_tokens = [
-            k.strip()
-            for k in re.split(r"[\s/|,，、?？!！()（）]+", canon_query)
-            if len(k.strip()) >= 2
-        ]
+        if self.p1 is not None:
+            self.p1._ensure_jieba()
+        kw_tokens = list(
+            dict.fromkeys(
+                [
+                    t.strip()
+                    for part in re.split(r"[\s/|,，、?？!！()（）]+", canon_query)
+                    if part.strip()
+                    for t in (part.strip(), *jieba.lcut_for_search(part.strip()))
+                    if len(t.strip()) >= 2
+                ]
+            )
+        )
         for ex in expansions[:6]:
             if ex not in kw_tokens and len(ex) >= 2:
                 kw_tokens.append(ex)
 
+        query_entity_groups = (
+            self.p1.extract_query_entity_groups(canon_query) if self.p1 is not None else []
+        )
         merged_reg = self._merged_tag_registry()
         reranked_hits, rr_deg = self.reranker.rerank(
             canon_query,
@@ -1746,6 +1769,7 @@ class MultiSpaceEngine:
             pillar_names=pillar_names,
             query_intent=query_intent,
             query_keywords=kw_tokens,
+            query_entity_groups=query_entity_groups or None,
             limit=limit * 2,
         )
         degraded_modes.extend(rr_deg)
@@ -1809,7 +1833,7 @@ class MultiSpaceEngine:
         query: str,
         *,
         works: list[str] | None = None,
-        canon_max_tier: int = 30,
+        canon_max_tier: int = 50,
         max_sections: int = 5,
         quotes_per_section: int = 2,
         max_tokens: int = 3500,
@@ -1827,6 +1851,8 @@ class MultiSpaceEngine:
             )
 
         canon_query, auto_eq_eids = self.p1.equivalences.canonicalize_query(query)
+        self.p1._ensure_jieba()
+        query_entity_groups = self.p1.extract_query_entity_groups(canon_query)
         expansions: list[str] = list(dict.fromkeys(auto_eq_eids))
         kw_tokens = list(
             dict.fromkeys(
@@ -2070,7 +2096,7 @@ class MultiSpaceEngine:
                             for r in iconn.execute(
                                 f"""
                                 SELECT doc_id, title_cn FROM book_tree_nodes
-                                WHERE node_level = 'book' AND doc_id IN ({ph_d})
+                                WHERE node_level IN ('doc', 'book') AND doc_id IN ({ph_d})
                                 """,
                                 dids,
                             ).fetchall()
@@ -2201,6 +2227,7 @@ class MultiSpaceEngine:
                     pillar_names=sec_pillar_names,
                     query_intent="macro_summary",
                     query_keywords=kw_tokens,
+                    query_entity_groups=query_entity_groups or None,
                     limit=max_sections,
                 )
                 reranked_sec_hits = self._filter_hits_by_works(reranked_sec_hits, norm_works)
@@ -2222,6 +2249,13 @@ class MultiSpaceEngine:
                             relevance_score=round(float(rh.score), 4),
                         )
                     )
+                if not rr_deg and len(selected_secs) > 1:
+                    top_rel = max(s.relevance_score for s in selected_secs)
+                    if top_rel >= 0.60:
+                        min_keep = min(0.25, top_rel * 0.35)
+                        pruned = [s for s in selected_secs if s.relevance_score >= min_keep]
+                        if pruned:
+                            selected_secs = pruned
                 selected_secs.sort(
                     key=lambda s: (
                         s.story_year_min is None,

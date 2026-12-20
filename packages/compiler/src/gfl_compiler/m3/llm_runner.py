@@ -29,6 +29,15 @@ class OfflineBatchDeferredError(RuntimeError):
     """OfflineBatchJsonRunner 导出模式下记录请求后抛出，提示调用方不写入空缓存。"""
 
 
+class OutputTruncatedError(RuntimeError):
+    """模型输出因 finish_reason=length 截断或 content 为空时抛出，供上层触发拆批重试。"""
+
+
+def _is_thinking_openai_model(model_id: str) -> bool:
+    low = model_id.lower()
+    return any(tok in low for tok in ("deepseek", "reasoner", "thinking"))
+
+
 def strip_json_fences(raw_text: str) -> str:
     """从模型响应中提取最外层 JSON 对象（自动剥离 Markdown 代码围栏）。"""
     cleaned = raw_text.strip()
@@ -126,6 +135,7 @@ class OpenAICompatJsonRunner(JsonLlmRunner):
         max_concurrency: int = 4,
         max_retries: int = 4,
         backoff_base_sec: float = 1.0,
+        min_max_tokens: int | None = None,
         budget: BudgetGuard | None = None,
         dry_run: bool = False,
         http_client: httpx.Client | None = None,
@@ -138,13 +148,22 @@ class OpenAICompatJsonRunner(JsonLlmRunner):
         self.max_concurrency = max(1, int(max_concurrency))
         self.max_retries = max(1, int(max_retries))
         self.backoff_base_sec = float(backoff_base_sec)
+        if min_max_tokens is not None:
+            self.min_max_tokens = max(0, int(min_max_tokens))
+        else:
+            # 思考模式下 max_tokens 同时计入思维链与输出正文，默认至少 32768
+            self.min_max_tokens = 32768 if _is_thinking_openai_model(model) else 0
         self.budget = budget
         self.dry_run = dry_run
         self.batch_available = False
         self._owns_client = http_client is None
         is_local = "127.0.0.1" in self.base_url or "localhost" in self.base_url
         self._client = http_client or httpx.Client(
-            timeout=httpx.Timeout(connect=5.0, read=self.timeout_sec, write=30.0, pool=10.0),
+            timeout=httpx.Timeout(connect=15.0, read=self.timeout_sec, write=30.0, pool=30.0),
+            limits=httpx.Limits(
+                max_connections=max(32, self.max_concurrency * 2),
+                max_keepalive_connections=max(20, self.max_concurrency),
+            ),
             trust_env=not is_local,
         )
         self._sem = threading.Semaphore(self.max_concurrency)
@@ -189,6 +208,8 @@ class OpenAICompatJsonRunner(JsonLlmRunner):
         url = self._endpoint_url()
         use_response_format = True
         last_err = ""
+        last_truncated = False
+        eff_max_tokens = max(int(max_output_tokens), self.min_max_tokens)
 
         for json_attempt in range(2):
             extra = (
@@ -199,7 +220,7 @@ class OpenAICompatJsonRunner(JsonLlmRunner):
             body: dict[str, Any] = {
                 "model": model_id,
                 "temperature": 0.0,
-                "max_tokens": int(max_output_tokens),
+                "max_tokens": eff_max_tokens,
                 "messages": [
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt + extra},
@@ -246,11 +267,21 @@ class OpenAICompatJsonRunner(JsonLlmRunner):
                 usage_raw.get("prompt_tokens")
                 or estimate_text_tokens(system_prompt + user_prompt)
             )
+            p_details = usage_raw.get("prompt_tokens_details") or {}
+            c_details = usage_raw.get("completion_tokens_details") or {}
+            cached_tok = int(
+                usage_raw.get("prompt_cache_hit_tokens")
+                or p_details.get("cached_tokens")
+                or 0
+            )
+            reasoning_tok = int(c_details.get("reasoning_tokens") or 0)
             comp_tok = int(usage_raw.get("completion_tokens") or 0)
             tot_tok = int(usage_raw.get("total_tokens") or (prompt_tok + comp_tok))
             usage_entry: dict[str, Any] = {
                 "prompt_tokens": prompt_tok,
+                "cached_prompt_tokens": cached_tok,
                 "candidates_tokens": comp_tok,
+                "thinking_tokens": reasoning_tok,
                 "total_tokens": tot_tok,
                 "cost_usd": 0.0,
             }
@@ -262,16 +293,28 @@ class OpenAICompatJsonRunner(JsonLlmRunner):
                     prompt_tokens=prompt_tok,
                     candidates_tokens=comp_tok,
                     total_tokens=tot_tok,
+                    reported_thoughts_tokens=reasoning_tok,
+                    cached_prompt_tokens=cached_tok,
                 )
 
             choices = resp_data.get("choices") or []
             raw_text = ""
+            finish_reason = ""
             if choices and isinstance(choices[0], dict):
-                msg = choices[0].get("message") or {}
-                raw_text = str(msg.get("content") or choices[0].get("text") or "")
+                finish_reason = str(choices[0].get("finish_reason") or "").strip().lower()
+                msg = choices[0].get("message")
+                if isinstance(msg, dict):
+                    # 严格仅从 message.content 提取正文 JSON，严禁混入 reasoning_content
+                    raw_text = str(msg.get("content") or "")
+                elif "text" in choices[0]:
+                    raw_text = str(choices[0].get("text") or "")
 
-            if not raw_text.strip():
-                last_err = "empty response content"
+            if finish_reason == "length" or not raw_text.strip():
+                last_truncated = True
+                last_err = (
+                    f"truncated_or_empty(finish_reason={finish_reason!r}, "
+                    f"content_len={len(raw_text)}, max_tokens={eff_max_tokens})"
+                )
                 continue
 
             try:
@@ -282,8 +325,11 @@ class OpenAICompatJsonRunner(JsonLlmRunner):
                     validator(parsed)
                 return parsed, model_id, usage_entry
             except Exception as exc:
+                last_truncated = False
                 last_err = str(exc)
 
+        if last_truncated:
+            raise OutputTruncatedError(f"{batch_id} 输出被截断或正文为空: {last_err}")
         raise RuntimeError(f"{batch_id} OpenAI 兼容 JSON 校验两次均失败: {last_err}")
 
 
@@ -428,6 +474,7 @@ def create_llm_runner(
     location: str = "global",
     timeout_sec: float = 120.0,
     max_concurrency: int = 6,
+    min_max_tokens: int | None = None,
     offline_mode: Literal["export", "import"] = "export",
     requests_jsonl_path: Path | None = None,
     responses_jsonl_path: Path | None = None,
@@ -483,6 +530,7 @@ def create_llm_runner(
             fast_model=fast_model,
             timeout_sec=timeout_sec,
             max_concurrency=max_concurrency,
+            min_max_tokens=min_max_tokens,
             budget=eff_budget,
             dry_run=dry_run,
         )

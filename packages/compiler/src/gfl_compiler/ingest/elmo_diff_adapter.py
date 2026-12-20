@@ -21,18 +21,21 @@ from gfl_compiler.db.sqlite_store import (
     utc_now_iso,
 )
 from gfl_compiler.extractors.elmo_scripts import (
-    PRIMARY_SLOT_ORDER,
-    SLOT_LANGS,
-    _lang_iso,
     _load_book_payload,
     _load_confirmed_year_hints,
     _load_tw_overrides,
     _normalize_alias_key,
-    _slugify,
+    parse_elmo_book_payload,
 )
 from gfl_compiler.ingest.adapters import _is_hidden, _iter_json_items
 from gfl_compiler.ingest.schema import IngestMutation, IngestSection, IngestUnit
-from gfl_compiler.media_packager import APPROVED_FULL_DIRS, IMAGE_EXTS
+from gfl_compiler.media_packager import (
+    APPROVED_FILTERED_DIRS,
+    APPROVED_FULL_DIRS,
+    EXCLUDED_NOISE_MEDIA_EXACT,
+    EXCLUDED_NOISE_MEDIA_PREFIXES,
+    IMAGE_EXTS,
+)
 
 Bucket = Literal["NEW", "MODIFIED", "REMOVED", "UNCHANGED"]
 
@@ -86,6 +89,17 @@ def _open_ro(path: Path) -> sqlite3.Connection:
     return sqlite3.connect(f"file:{Path(path).resolve().as_posix()}?mode=ro", uri=True)
 
 
+def _body_hash(pairs: list[tuple[str, str]]) -> str:
+    """纯正文与说话人序列哈希（正交于上游标题漂移，用于判定真实文本变更）。"""
+    h = hashlib.sha256()
+    for speaker, text in pairs:
+        h.update(b"\x1f")
+        h.update(speaker.strip().encode("utf-8"))
+        h.update(b"\x1e")
+        h.update(text.strip().encode("utf-8"))
+    return h.hexdigest()
+
+
 def _content_hash(title: str, pairs: list[tuple[str, str]]) -> str:
     h = hashlib.sha256()
     h.update(title.strip().encode("utf-8"))
@@ -107,21 +121,32 @@ def _candidate_pairs(mut: IngestMutation) -> list[tuple[str, str]]:
     ]
 
 
+def _candidate_battle_count(mut: IngestMutation) -> int:
+    return sum(
+        1
+        for s in mut.sections
+        for u in s.units
+        if u.text_primary.strip() and u.unit_type == "battle"
+    )
+
+
 def _ledger_doc_state(
     conn: sqlite3.Connection, doc_id: str
-) -> tuple[str, str, list[tuple[str, str]]] | None:
+) -> tuple[str, str, list[tuple[str, str]], int] | None:
     row = conn.execute(
         "SELECT title_cn, doc_type FROM documents WHERE doc_id = ?", (doc_id,)
     ).fetchone()
     if row is None:
         return None
     units = conn.execute(
-        "SELECT COALESCE(speaker_raw, ''), text_primary FROM raw_units "
+        "SELECT COALESCE(speaker_raw, ''), text_primary, unit_type FROM raw_units "
         "WHERE doc_id = ? AND status = 'active' AND TRIM(text_primary) != '' "
         "ORDER BY section_id, unit_order",
         (doc_id,),
     ).fetchall()
-    return str(row[0]), str(row[1]), [(str(s), str(t)) for s, t in units]
+    pairs = [(str(s), str(t)) for s, t, _ut in units]
+    battle_cnt = sum(1 for _s, _t, ut in units if str(ut or "") == "battle")
+    return str(row[0]), str(row[1]), pairs, battle_cnt
 
 
 def _speaker_ratio(pairs: list[tuple[str, str]]) -> float:
@@ -159,17 +184,30 @@ def diff_elmo_candidates(
                 anomalies.append("empty_content")
 
             state = _ledger_doc_state(conn, mut.doc_id)
+            doc_note = ""
             if state is None:
                 bucket: Bucket = "NEW"
                 old_units = old_chars = 0
             else:
-                old_title, old_type, old_pairs = state
+                old_title, old_type, old_pairs, old_battle_cnt = state
                 old_units = len(old_pairs)
                 old_chars = sum(len(t) for _, t in old_pairs)
-                if _content_hash(old_title, old_pairs) == chash:
+                if _body_hash(old_pairs) == _body_hash(pairs):
                     bucket = "UNCHANGED"
+                    if old_title.strip() != title.strip():
+                        doc_note = (
+                            f"正文与说话人零差异；仅上游标题变动: "
+                            f"{old_title!r} -> {title!r}（已忽略假阳性差异）"
+                        )
                 else:
                     bucket = "MODIFIED"
+                    new_battle_cnt = _candidate_battle_count(mut)
+                    if old_battle_cnt > new_battle_cnt:
+                        dropped_b = old_battle_cnt - new_battle_cnt
+                        doc_note = (
+                            f"上游移除战斗台词 {dropped_b} 条"
+                            f"（原 battle={old_battle_cnt} -> 现 {new_battle_cnt}）"
+                        )
                     if old_units and (
                         new_chars < old_chars * _DROP_RATIO or new_units < old_units * _DROP_RATIO
                     ):
@@ -196,6 +234,7 @@ def diff_elmo_candidates(
                     content_hash=chash,
                     anomalies=anomalies,
                     requires_manual_override=bool(anomalies),
+                    note=doc_note,
                     mutation=mut,
                 )
             )
@@ -532,9 +571,26 @@ def discover_elmo_sources(elmo_data_dir: Path) -> dict[str, Any]:
             if child.is_dir() and not _is_ignored_scan_path(child, data_root):
                 book_part_dirs.append(child.relative_to(data_root).as_posix())
 
-    # 动态发现媒体叶目录（若 data_root 位于 site/data，则扫描 site 根）
+    # 动态发现媒体叶目录（统一去掉可选 site/ 前缀比对白名单，并过滤已知非剧情噪声目录）
+    def _norm_media_dir(p_str: str) -> str:
+        s = p_str.strip("/").lower()
+        return s[5:] if s.startswith("site/") else s
+
     site_root = data_root.parent if data_root.name.lower() == "data" else data_root
-    approved_norm = {d.strip("/").lower() for d in APPROVED_FULL_DIRS}
+    approved_norm = {
+        _norm_media_dir(d) for d in (*APPROVED_FULL_DIRS, *APPROVED_FILTERED_DIRS)
+    }
+    noise_exact_norm = {_norm_media_dir(d) for d in EXCLUDED_NOISE_MEDIA_EXACT}
+    noise_prefixes_norm = tuple(_norm_media_dir(d) for d in EXCLUDED_NOISE_MEDIA_PREFIXES)
+
+    def _is_noise_media_dir(norm_dir: str) -> bool:
+        if norm_dir in noise_exact_norm:
+            return True
+        return any(
+            norm_dir == pref or norm_dir.startswith(f"{pref}/")
+            for pref in noise_prefixes_norm
+        )
+
     media_dir_counts: Counter[str] = Counter()
     for fp in site_root.rglob("*"):
         if not fp.is_file() or _is_ignored_scan_path(fp, site_root):
@@ -552,7 +608,7 @@ def discover_elmo_sources(elmo_data_dir: Path) -> dict[str, Any]:
     new_media_dirs = [
         {"dir": d, "image_count": media_dir_counts[d]}
         for d in all_media_dirs
-        if d.strip("/").lower() not in approved_norm
+        if (nd := _norm_media_dir(d)) not in approved_norm and not _is_noise_media_dir(nd)
     ]
 
     return {
@@ -744,9 +800,6 @@ def load_raw_elmo_book_candidates(
         book_id = str(meta["id"])
         work = str(meta.get("g", "gfl1"))
         category = str(meta.get("c", "main"))
-        doc_type = "confidential_file" if book_id == "rc-secret" else "script"
-        book_slug = _slugify(book_id)
-        doc_id = f"{work}:{category}:{book_slug}"
         book_path = data_root / "b" / f"{book_id}.js"
 
         try:
@@ -759,103 +812,44 @@ def load_raw_elmo_book_candidates(
             continue
 
         tw_map = _load_tw_overrides(data_root, book_id)
-        t_arr = book_data.get("t") or meta.get("t") or [book_id]
-        title_dict = {
-            SLOT_LANGS[i]: t_arr[i]
-            for i in range(min(len(t_arr), 4))
-            if isinstance(t_arr[i], str) and t_arr[i].strip()
-        }
-        title_cn = title_dict.get("cn") or title_dict.get("en") or book_id
-        doc_lang_primary = "zh" if "cn" in title_dict else "en"
         year_hint = year_hints.get(book_id)
+        # 直接复用 elmo_scripts.parse_elmo_book_payload，保证与全量编译 100% 同口径
+        parsed = parse_elmo_book_payload(
+            book_id=book_id,
+            work=work,
+            category=category,
+            meta=meta,
+            book_data=book_data,
+            tw_map=tw_map,
+            unambiguous_alias_map=alias_map,
+            year_hint=year_hint,
+            book_path=book_path,
+            warnings=wlog,
+        )
 
-        sections: list[IngestSection] = []
-        for ci, ch in enumerate(book_data.get("ch", [])):
-            if not isinstance(ch, dict):
-                continue
-            ch_t = ch.get("t") or [f"Chapter {ci + 1}"]
-            ch_titles = {
-                SLOT_LANGS[i]: ch_t[i]
-                for i in range(min(len(ch_t), 4))
-                if isinstance(ch_t[i], str) and ch_t[i].strip()
-            }
-            ch_title_cn = ch_titles.get("cn") or ch_titles.get("en") or f"Chapter {ci + 1}"
-            sec_id = f"{doc_id}:ch{ci:03d}"
-
-            sp_table: list[list[str]] = ch.get("sp") or []
-            tw_ch = tw_map.get(str(ci), {}) if isinstance(tw_map, dict) else {}
-            units: list[IngestUnit] = []
-
-            for li, row in enumerate(ch.get("l") or []):
-                if not isinstance(row, list) or len(row) < 4:
-                    continue
-                sp_idx = row[0]
-                flag = int(row[1]) if len(row) > 1 and row[1] is not None else 0
-                speaker_raw: str | None = None
-                entity_id: str | None = None
-                if isinstance(sp_idx, int) and 0 <= sp_idx < len(sp_table):
-                    sp_entry = sp_table[sp_idx]
-                    if isinstance(sp_entry, list):
-                        for s_slot in PRIMARY_SLOT_ORDER:
-                            if s_slot < len(sp_entry) and (sp_entry[s_slot] or "").strip():
-                                speaker_raw = str(sp_entry[s_slot]).strip()
-                                break
-                        for cand in sp_entry:
-                            if isinstance(cand, str) and cand.strip():
-                                eid = alias_map.get(_normalize_alias_key(cand))
-                                if eid:
-                                    entity_id = eid
-                                    break
-
-                if flag == 1:
-                    unit_type = "choice"
-                elif flag == 2:
-                    unit_type = "battle"
-                elif sp_idx == -1:
-                    unit_type = "narration"
-                else:
-                    unit_type = "dialogue"
-
-                slot_texts: dict[str, str] = {}
-                for offset, lc in enumerate(SLOT_LANGS):
-                    col = 2 + offset
-                    if col < len(row) and isinstance(row[col], str) and row[col] != "":
-                        slot_texts[lc] = row[col]
-                if not slot_texts:
-                    continue
-
-                p_lc = next(
-                    (SLOT_LANGS[s] for s in PRIMARY_SLOT_ORDER if SLOT_LANGS[s] in slot_texts),
-                    next(iter(slot_texts.keys())),
-                )
-                text_primary = slot_texts[p_lc]
-                translations = {lc: val for lc, val in slot_texts.items() if lc != p_lc}
-                if isinstance(tw_ch, dict) and str(li) in tw_ch and tw_ch[str(li)]:
-                    translations["tw"] = str(tw_ch[str(li)])
-
-                units.append(
+        sections = [
+            IngestSection(
+                section_id=sec["section_id"],
+                section_order=sec["section_order"],
+                section_title_cn=sec["title_cn"],
+                units=[
                     IngestUnit(
-                        record_id=f"{work}:{category}:{book_slug}:ch{ci:03d}:u{li:05d}",
-                        unit_order=li + 1,
-                        unit_type=unit_type,
-                        speaker_raw=speaker_raw,
-                        entity_id=entity_id,
-                        text_primary=text_primary,
-                        lang_primary=_lang_iso(p_lc),
-                        translations=translations,
-                        story_year_hint=year_hint,
+                        record_id=u["record_id"],
+                        unit_order=u["unit_order"],
+                        unit_type=u["unit_type"],
+                        speaker_raw=u["speaker_raw"],
+                        entity_id=u["entity_id"],
+                        text_primary=u["text_primary"],
+                        lang_primary=u["lang_primary"],
+                        translations=u["translations"],
+                        story_year_hint=u["story_year_hint"],
                         index_in_rag=1,
                     )
-                )
-
-            sections.append(
-                IngestSection(
-                    section_id=sec_id,
-                    section_order=ci + 1,
-                    section_title_cn=ch_title_cn,
-                    units=units,
-                )
+                    for u in sec["units"]
+                ],
             )
+            for sec in parsed["sections"]
+        ]
 
         doc_meta = {
             "elmo_book_id": book_id,
@@ -863,20 +857,20 @@ def load_raw_elmo_book_candidates(
             "order": meta.get("o"),
             "catalog_index": book_idx,
             "catalog_file": meta.get("_catalog_file"),
-            "title_json": title_dict,
+            "title_json": parsed["title_dict"],
             "is_rc_secret": book_id == "rc-secret",
         }
         mutations.append(
             IngestMutation(
                 op="upsert_doc",
-                doc_id=doc_id,
+                doc_id=parsed["doc_id"],
                 space_id="official_canon",
                 validation_mode="strict",
-                work=work,
-                doc_type=doc_type,
-                title_cn=title_cn,
+                work=parsed["work"],
+                doc_type=parsed["doc_type"],
+                title_cn=parsed["title_cn"],
                 canon_tier=10,
-                lang_primary=doc_lang_primary,
+                lang_primary=parsed["lang_primary"],
                 story_year_min=year_hint,
                 story_year_max=year_hint,
                 sections=sections,

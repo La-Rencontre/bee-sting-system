@@ -776,7 +776,7 @@ skeleton_built_ver: {ver_tag}
 ### E.2 Agentic RAG 场景 → 推荐工具与 `query_intent` 速查表
 | 考据问题类型 | 推荐首调工具序列 | 首选 `mode` / `query_intent` 与注意事项 |
 | --- | --- | --- |
-| 人物跨作更名/弧光追踪 | `resolve_entities` → `browse_catalog(axis="entity")` → `search_lore` → `fetch_context(include_translations=True)` | `hybrid` + `entity_relation`，引擎已自动等价展开 26 组单侧输入 |
+| 人物跨作更名/弧光追踪 | `resolve_entities` → `browse_catalog(axis="entity")` → `search_lore` → `fetch_context(include_translations=True)` | `hybrid` + `entity_relation`，引擎已自动等价展开 {len(eq_map.groups)} 组单侧输入 |
 | 宏观战役/年表因果链 | `browse_catalog(axis="time")` + `browse_catalog(axis="work", node_level="doc")` → `list_open_cases` → `search_lore` | 宏观背景用 `macro_summary`，暗线关联用 `graph` / `entity_relation` 并追踪 `graph_paths` |
 | 精确台词核验与多语纠偏 | `search_lore(mode="hybrid", query_intent="factual_detail")` → `fetch_context(include_translations=True)` | 默认与多词查询用 `hybrid`（**严禁把多词概念描述传给 `lexical`**）；仅需字面精确核对或阴性验证单个专名、编号、逐字原句时，由 LLM 自主决定是否调用 `lexical`，遇外文术语用 `cross_lingual` |
 | 吃书修订/VLM 情报图对比 | `search_lore`（检视 `retcon_alerts` 与 `quarantine_hits`）→ `fetch_context`（含 `media_asset_detail`） | 默认 `canon_max_tier=30` 防噪声；需对照隔离区废案、53 张情报图（`tier=40`）或私有笔记（`tier=50`）时，LLM 自主调高 `canon_max_tier` 读取，严禁为此中断向用户请示，答复中标注信源层级并分栏呈现 |
@@ -789,11 +789,12 @@ skeleton_built_ver: {ver_tag}
 
 
 def _load_dynamic_chronicle_additions(ledger_path: Path) -> list[str]:
-    """从 ledger.db 的三轴增量 timeline_refs 与 documents.meta_json 吸收新增活动编年条目。"""
+    """从 ledger.db 的三轴增量 timeline_refs 与 documents.meta_json 吸收新增活动编年条目（按 doc_id 去重）。"""
     if not ledger_path.exists():
         return []
     entries: list[str] = []
     seen_ids: set[str] = set()
+    seen_doc_ids: set[str] = set()
     with open_sqlite_readonly(ledger_path) as conn:
         has_tl = (
             conn.execute(
@@ -802,32 +803,43 @@ def _load_dynamic_chronicle_additions(ledger_path: Path) -> list[str]:
             is not None
         )
         if has_tl:
-            for ref_id, title, sy, ey, desc in conn.execute(
-                "SELECT ref_id, title, start_year, end_year, description FROM timeline_refs "
+            for ref_id, ev_type, title, sy, ey, desc, linked_raw in conn.execute(
+                "SELECT ref_id, event_type, title, start_year, end_year, description, "
+                "linked_doc_ids_json FROM timeline_refs "
                 "WHERE ref_source = 'three_axis_llm' ORDER BY COALESCE(start_year, 9999), ref_id"
             ).fetchall():
+                seen_ids.add(str(ref_id))
+                try:
+                    for ld in json.loads(linked_raw or "[]"):
+                        seen_doc_ids.add(str(ld))
+                except json.JSONDecodeError:
+                    pass
+                if str(ev_type or "") == "doll_profile" and sy is None:
+                    continue
                 if not str(desc or "").strip():
                     continue
-                seen_ids.add(str(ref_id))
                 yr_tag = (
                     f"{sy}–{ey}"
                     if isinstance(sy, int) and isinstance(ey, int) and sy != ey
                     else (str(sy) if isinstance(sy, int) else "待定")
                 )
-                entries.append(f"- **{yr_tag}（{title}）**：{str(desc).strip()[:160]}")
+                brief = _trim_complete_sentence(str(desc), max_chars=96)
+                entries.append(f"- **{yr_tag}（{title}）**：{brief}")
 
         for did, title_cn, meta_raw in conn.execute(
             "SELECT doc_id, title_cn, meta_json FROM documents WHERE status = 'active' "
             "ORDER BY doc_id"
         ).fetchall():
-            if f"tl:three_axis:{did}" in seen_ids:
+            if str(did) in seen_doc_ids or f"tl:three_axis:{did}" in seen_ids:
                 continue
             try:
                 mobj = json.loads(meta_raw or "{}")
             except json.JSONDecodeError:
                 continue
             if isinstance(mobj, dict) and str(mobj.get("chronicle_summary_cn") or "").strip():
-                csum = str(mobj["chronicle_summary_cn"]).strip()[:160]
+                if str(mobj.get("category") or "") == "doll":
+                    continue
+                csum = _trim_complete_sentence(str(mobj["chronicle_summary_cn"]), max_chars=96)
                 entries.append(f"- **新增（{title_cn} / `{did}`）**：{csum}")
     return entries[:12]
 

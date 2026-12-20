@@ -808,7 +808,7 @@ class PillarThreeGraphEngine:
         query_vec: Any = None,
         works: list[str] | None = None,
         seed_entity_ids: list[str] | None = None,
-        canon_max_tier: int = 25,
+        canon_max_tier: int = 50,
         limit: int = 8,
         max_tokens: int = 4000,
         damping: float = 0.85,

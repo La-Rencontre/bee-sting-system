@@ -21,7 +21,11 @@ from gfl_compiler.db.sqlite_store import (
     open_ledger_readonly,
     utc_now_iso,
 )
-from gfl_compiler.m3.llm_runner import JsonLlmRunner, OfflineBatchDeferredError
+from gfl_compiler.m3.llm_runner import (
+    JsonLlmRunner,
+    OfflineBatchDeferredError,
+    OutputTruncatedError,
+)
 from gfl_compiler.m3.telemetry import BudgetGuard, BudgetHardStopError, LiveStatusBoard
 from gfl_compiler.text_hygiene import normalize_cjk_ocr_spaces
 from gfl_engine.ingest.hash_contract import compute_graph_node_hash
@@ -539,6 +543,10 @@ def run_stage2(
             repo_root=repo_root,
         )
         est["stage"] = "stage2_openie"
+        est["pending_sections"] = len(
+            {c["section_id"] for b in openie_batches for c in b["chunks"]}
+        )
+        est["pending_docs"] = len({b["doc_id"] for b in openie_batches})
         return est
 
     init_enrichments_db(enrich_path, recreate=False).close()
@@ -599,15 +607,25 @@ def run_stage2(
     def process_openie(batch: dict[str, Any]) -> None:
         sub = batch["chunks"]
         cids = [c["chunk_id"] for c in sub]
-        parsed, used_model, _usage = runner.call_json(
-            stage="stage2_openie",
-            batch_id=batch["batch_id"],
-            system_prompt=OPENIE_SYSTEM_PROMPT,
-            user_prompt=_build_stage2_user_prompt(batch),
-            high_value=batch["high_value"],
-            max_output_tokens=min(16384, 6144 + 420 * len(sub)),
-            validator=lambda obj: _validate_openie_payload(cids, obj),
-        )
+        try:
+            parsed, used_model, _usage = runner.call_json(
+                stage="stage2_openie",
+                batch_id=batch["batch_id"],
+                system_prompt=OPENIE_SYSTEM_PROMPT,
+                user_prompt=_build_stage2_user_prompt(batch),
+                high_value=batch["high_value"],
+                max_output_tokens=min(16384, 6144 + 420 * len(sub)),
+                validator=lambda obj: _validate_openie_payload(cids, obj),
+            )
+        except (OutputTruncatedError, RuntimeError) as exc:
+            if isinstance(exc, (OfflineBatchDeferredError, BudgetHardStopError)):
+                raise
+            if len(sub) <= 1 or not budget.can_spend_more():
+                raise
+            mid = len(sub) // 2
+            process_openie({**batch, "batch_id": f"{batch['batch_id']}:L", "chunks": sub[:mid]})
+            process_openie({**batch, "batch_id": f"{batch['batch_id']}:R", "chunks": sub[mid:]})
+            return
         by_cid = {
             str(x["chunk_id"]): (x.get("triples") or [])
             for x in parsed["chunks"]

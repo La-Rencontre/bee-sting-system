@@ -32,10 +32,10 @@ def _load_dotenv_pricing(repo_root: Path) -> dict[str, str]:
     return env_vals
 
 
-def resolve_model_pricing(
+def resolve_model_pricing_detailed(
     model_id: str, repo_root: Path, *, is_batch: bool = False
-) -> tuple[float, float]:
-    """返回 (input_usd_per_1m, output_usd_per_1m) 保守单价（优先读 .env）。"""
+) -> tuple[float, float, float]:
+    """返回 (in_miss_usd_per_1m, in_hit_usd_per_1m, out_usd_per_1m) 保守单价（优先读 .env）。"""
     env_file = _load_dotenv_pricing(repo_root)
 
     def _get_float(key: str, default: float) -> float:
@@ -48,20 +48,38 @@ def resolve_model_pricing(
         return default
 
     low_m = model_id.lower()
-    if "hydrogen" in low_m:
-        in_p = _get_float("VERTEX_PRICE_FAST_IN_USD", 0.50)
+    if "deepseek" in low_m:
+        # DeepSeek 非高峰口径：输入未命中 $0.15/1M、缓存命中 $0.003/1M、输出(含思考) $0.60/1M
+        in_miss = _get_float("DEEPSEEK_PRICE_IN_MISS_USD", 0.15)
+        in_hit = _get_float("DEEPSEEK_PRICE_IN_HIT_USD", 0.003)
+        out_p = _get_float("DEEPSEEK_PRICE_OUT_USD", 0.60)
+    elif "hydrogen" in low_m:
+        in_miss = _get_float("VERTEX_PRICE_FAST_IN_USD", 0.50)
+        in_hit = in_miss
         out_p = _get_float("VERTEX_PRICE_FAST_OUT_USD", 3.00)
     elif "flash" in low_m or "lite" in low_m:
-        in_p = _get_float("VERTEX_PRICE_FLASH_IN_USD", 0.30)
+        in_miss = _get_float("VERTEX_PRICE_FLASH_IN_USD", 0.30)
+        in_hit = in_miss
         out_p = _get_float("VERTEX_PRICE_FLASH_OUT_USD", 2.50)
     else:
         # 主力旗舰 Pro 档保守估值：在线 $2.00 / $12.00 per 1M tokens
-        in_p = _get_float("VERTEX_PRICE_PRO_IN_USD", 2.00)
+        in_miss = _get_float("VERTEX_PRICE_PRO_IN_USD", 2.00)
+        in_hit = in_miss
         out_p = _get_float("VERTEX_PRICE_PRO_OUT_USD", 12.00)
 
     if is_batch:
-        return (in_p * 0.5, out_p * 0.5)
-    return (in_p, out_p)
+        return (in_miss * 0.5, in_hit * 0.5, out_p * 0.5)
+    return (in_miss, in_hit, out_p)
+
+
+def resolve_model_pricing(
+    model_id: str, repo_root: Path, *, is_batch: bool = False
+) -> tuple[float, float]:
+    """返回 (input_usd_per_1m, output_usd_per_1m) 保守单价（优先读 .env）。"""
+    in_miss, _in_hit, out_p = resolve_model_pricing_detailed(
+        model_id, repo_root, is_batch=is_batch
+    )
+    return (in_miss, out_p)
 
 
 class BudgetGuard:
@@ -83,6 +101,7 @@ class BudgetGuard:
         self.ledger_path.parent.mkdir(parents=True, exist_ok=True)
 
         self.prompt_tokens = 0
+        self.cached_prompt_tokens = 0
         self.candidates_tokens = 0
         self.thinking_tokens = 0
         self.billable_output_tokens = 0
@@ -102,6 +121,7 @@ class BudgetGuard:
                 except json.JSONDecodeError:
                     continue
                 self.prompt_tokens += int(item.get("prompt_tokens", 0))
+                self.cached_prompt_tokens += int(item.get("cached_prompt_tokens", 0))
                 self.candidates_tokens += int(item.get("candidates_tokens", 0))
                 self.thinking_tokens += int(item.get("thinking_tokens", 0))
                 self.billable_output_tokens += int(item.get("billable_output_tokens", 0))
@@ -134,15 +154,21 @@ class BudgetGuard:
         candidates_tokens: int,
         total_tokens: int,
         reported_thoughts_tokens: int = 0,
+        cached_prompt_tokens: int = 0,
         is_batch: bool = False,
     ) -> dict[str, Any]:
-        """按红线公式计费并追加写入 vertex_cost_ledger.jsonl。"""
-        in_p, out_p = resolve_model_pricing(model_id, self.repo_root, is_batch=is_batch)
-        billable_out = max(int(candidates_tokens), int(total_tokens) - int(prompt_tokens))
+        """按保守口径计费（含缓存命中与思考输出）并追加写入成本账本。"""
+        in_miss, in_hit, out_p = resolve_model_pricing_detailed(
+            model_id, self.repo_root, is_batch=is_batch
+        )
+        p_tok = max(0, int(prompt_tokens))
+        hit_tok = min(p_tok, max(0, int(cached_prompt_tokens)))
+        miss_tok = max(0, p_tok - hit_tok)
+        billable_out = max(int(candidates_tokens), int(total_tokens) - p_tok)
         thinking_tok = max(
             int(reported_thoughts_tokens), max(0, billable_out - int(candidates_tokens))
         )
-        cost_usd = (int(prompt_tokens) * in_p + billable_out * out_p) / 1_000_000.0
+        cost_usd = (miss_tok * in_miss + hit_tok * in_hit + billable_out * out_p) / 1_000_000.0
 
         entry = {
             "ts": _now_iso(),
@@ -150,12 +176,15 @@ class BudgetGuard:
             "model_id": model_id,
             "batch_id": batch_id,
             "is_batch": is_batch,
-            "prompt_tokens": int(prompt_tokens),
+            "prompt_tokens": p_tok,
+            "cached_prompt_tokens": hit_tok,
+            "miss_prompt_tokens": miss_tok,
             "candidates_tokens": int(candidates_tokens),
             "thinking_tokens": thinking_tok,
             "billable_output_tokens": billable_out,
-            "total_tokens": max(int(total_tokens), int(prompt_tokens) + billable_out),
-            "in_price_per_1m": in_p,
+            "total_tokens": max(int(total_tokens), p_tok + billable_out),
+            "in_price_per_1m": in_miss,
+            "in_hit_price_per_1m": in_hit,
             "out_price_per_1m": out_p,
             "cost_usd": round(cost_usd, 6),
         }
@@ -164,6 +193,7 @@ class BudgetGuard:
             with self.ledger_path.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
             self.prompt_tokens += entry["prompt_tokens"]
+            self.cached_prompt_tokens += entry["cached_prompt_tokens"]
             self.candidates_tokens += entry["candidates_tokens"]
             self.thinking_tokens += entry["thinking_tokens"]
             self.billable_output_tokens += entry["billable_output_tokens"]
@@ -184,6 +214,7 @@ class BudgetGuard:
             return {
                 "request_count": self.request_count,
                 "prompt_tokens": self.prompt_tokens,
+                "cached_prompt_tokens": self.cached_prompt_tokens,
                 "candidates_tokens": self.candidates_tokens,
                 "thinking_tokens": self.thinking_tokens,
                 "billable_output_tokens": self.billable_output_tokens,

@@ -121,6 +121,191 @@ def _load_book_payload(
     return book_data
 
 
+def parse_elmo_book_payload(
+    *,
+    book_id: str,
+    work: str,
+    category: str,
+    meta: dict[str, Any],
+    book_data: dict[str, Any],
+    tw_map: dict[str, dict[str, str]],
+    unambiguous_alias_map: dict[str, str],
+    year_hint: int | None,
+    book_path: Path,
+    warnings: WarningLogger,
+) -> dict[str, Any]:
+    """单一真源：将单个 Elmo 剧本 JSON 无损解析为标准化文档/章节/台词结构。
+
+    供全量提取器 `extract_elmo_scripts` 与差量扫描器 `load_raw_elmo_book_candidates` 共同复用，
+    保证两端解析口径 100% 一致。
+    """
+    book_slug = _slugify(book_id)
+    doc_id = f"{work}:{category}:{book_slug}"
+    doc_type = "confidential_file" if book_id == "rc-secret" else "script"
+
+    t_arr = book_data.get("t") or meta.get("t") or [book_id]
+    title_dict = {
+        SLOT_LANGS[i]: t_arr[i]
+        for i in range(min(len(t_arr), 4))
+        if isinstance(t_arr[i], str) and t_arr[i].strip()
+    }
+    title_cn = title_dict.get("cn") or title_dict.get("en") or book_id
+    doc_lang_primary = "zh" if "cn" in title_dict else "en"
+
+    sections_out: list[dict[str, Any]] = []
+    tw_attached_lines = 0
+
+    for ci, ch in enumerate(book_data.get("ch", [])):
+        if not isinstance(ch, dict):
+            continue
+        ch_t = ch.get("t") or [f"Chapter {ci + 1}"]
+        ch_titles = {
+            SLOT_LANGS[i]: ch_t[i]
+            for i in range(min(len(ch_t), 4))
+            if isinstance(ch_t[i], str) and ch_t[i].strip()
+        }
+        ch_title_cn = ch_titles.get("cn") or ch_titles.get("en") or f"Chapter {ci + 1}"
+        sec_id = f"{doc_id}:ch{ci:03d}"
+
+        sec_meta: dict[str, Any] = {}
+        if ch.get("src") is not None:
+            sec_meta["src"] = ch["src"]
+        if ch.get("no") is not None:
+            sec_meta["no"] = ch["no"]
+        if ch.get("d") is not None:
+            sec_meta["d"] = ch["d"]
+        sc_val = ch.get("sc")
+        if isinstance(sc_val, dict):
+            refs = sorted({str(v).strip() for v in sc_val.values() if str(v or "").strip()})
+            if refs:
+                sec_meta["cg_refs"] = refs
+        elif isinstance(sc_val, list):
+            refs = sorted({str(v).strip() for v in sc_val if str(v or "").strip()})
+            if refs:
+                sec_meta["cg_refs"] = refs
+
+        sp_table: list[list[str]] = ch.get("sp") or []
+        tw_ch = tw_map.get(str(ci), {}) if isinstance(tw_map, dict) else {}
+        lines = ch.get("l") or []
+        units_out: list[dict[str, Any]] = []
+
+        for li, row in enumerate(lines):
+            if not isinstance(row, list) or len(row) < 4:
+                warnings.warn(
+                    "elmo_scripts",
+                    "malformed_line_row",
+                    f"{book_id} ch{ci} line{li} 结构异常",
+                    source_path=str(book_path),
+                )
+                continue
+
+            sp_idx = row[0]
+            flag = int(row[1]) if len(row) > 1 and row[1] is not None else 0
+
+            speaker_raw: str | None = None
+            entity_id: str | None = None
+            if isinstance(sp_idx, int) and 0 <= sp_idx < len(sp_table):
+                sp_entry = sp_table[sp_idx]
+                if isinstance(sp_entry, list):
+                    for s_slot in PRIMARY_SLOT_ORDER:
+                        if s_slot < len(sp_entry) and (sp_entry[s_slot] or "").strip():
+                            speaker_raw = str(sp_entry[s_slot]).strip()
+                            break
+                    for cand in sp_entry:
+                        if isinstance(cand, str) and cand.strip():
+                            eid = unambiguous_alias_map.get(_normalize_alias_key(cand))
+                            if eid:
+                                entity_id = eid
+                                break
+            elif isinstance(sp_idx, int) and sp_idx != -1:
+                warnings.warn(
+                    "elmo_scripts",
+                    "unexpected_speaker_index",
+                    f"{book_id} ch{ci} line{li} 异常说话人下标 {sp_idx}",
+                    source_path=str(book_path),
+                )
+
+            if flag == 1:
+                unit_type = "choice"
+            elif flag == 2:
+                unit_type = "battle"
+            elif sp_idx == -1:
+                unit_type = "narration"
+            else:
+                unit_type = "dialogue"
+
+            choice_target: int | None = None
+            if len(row) > 6 and row[6] is not None:
+                try:
+                    choice_target = int(row[6])
+                except (TypeError, ValueError):
+                    choice_target = None
+
+            slot_texts: dict[str, str] = {}
+            for offset, lc in enumerate(SLOT_LANGS):
+                col = 2 + offset
+                if col < len(row) and isinstance(row[col], str) and row[col] != "":
+                    slot_texts[lc] = row[col]
+
+            if not slot_texts:
+                warnings.warn(
+                    "elmo_scripts",
+                    "empty_script_line",
+                    f"{book_id} ch{ci} line{li} 四语槽位均为空",
+                    source_path=str(book_path),
+                )
+                continue
+
+            p_lc = next(
+                (SLOT_LANGS[s] for s in PRIMARY_SLOT_ORDER if SLOT_LANGS[s] in slot_texts),
+                next(iter(slot_texts.keys())),
+            )
+            text_primary = slot_texts[p_lc]
+            translations = {lc: val for lc, val in slot_texts.items() if lc != p_lc}
+            if isinstance(tw_ch, dict) and str(li) in tw_ch and tw_ch[str(li)]:
+                translations["tw"] = str(tw_ch[str(li)])
+                tw_attached_lines += 1
+
+            units_out.append(
+                {
+                    "record_id": f"{work}:{category}:{book_slug}:ch{ci:03d}:u{li:05d}",
+                    "unit_order": li + 1,
+                    "unit_type": unit_type,
+                    "speaker_raw": speaker_raw,
+                    "entity_id": entity_id,
+                    "choice_target_order": choice_target,
+                    "lang_primary": _lang_iso(p_lc),
+                    "text_primary": text_primary,
+                    "translations": translations,
+                    "story_year_hint": year_hint,
+                }
+            )
+
+        sections_out.append(
+            {
+                "section_id": sec_id,
+                "section_order": ci + 1,
+                "title_cn": ch_title_cn,
+                "title_json": ch_titles,
+                "source_ref": f"{book_id}#ch{ci}",
+                "meta": sec_meta,
+                "units": units_out,
+            }
+        )
+
+    return {
+        "doc_id": doc_id,
+        "work": work,
+        "category": category,
+        "doc_type": doc_type,
+        "title_cn": title_cn,
+        "title_dict": title_dict,
+        "lang_primary": doc_lang_primary,
+        "sections": sections_out,
+        "tw_attached_lines": tw_attached_lines,
+    }
+
+
 def extract_elmo_scripts(
     conn: sqlite3.Connection,
     *,
@@ -150,23 +335,29 @@ def extract_elmo_scripts(
         book_id = str(meta["id"])
         work = str(meta.get("g", "gfl1"))
         category = str(meta.get("c", "main"))
-        doc_type = "confidential_file" if book_id == "rc-secret" else "script"
-        book_slug = _slugify(book_id)
-        doc_id = f"{work}:{category}:{book_slug}"
-
         book_path = elmo_data_dir / "b" / f"{book_id}.js"
         book_data = _load_book_payload(elmo_data_dir, book_id, warnings)
         tw_map = _load_tw_overrides(elmo_data_dir, book_id)
-
-        t_arr = book_data.get("t") or meta.get("t") or [book_id]
-        title_dict = {
-            SLOT_LANGS[i]: t_arr[i]
-            for i in range(min(len(t_arr), 4))
-            if isinstance(t_arr[i], str) and t_arr[i].strip()
-        }
-        title_cn = title_dict.get("cn") or title_dict.get("en") or book_id
-        doc_lang_primary = "zh" if "cn" in title_dict else "en"
         year_hint = year_hints.get(book_id)
+
+        parsed = parse_elmo_book_payload(
+            book_id=book_id,
+            work=work,
+            category=category,
+            meta=meta,
+            book_data=book_data,
+            tw_map=tw_map,
+            unambiguous_alias_map=unambiguous_alias_map,
+            year_hint=year_hint,
+            book_path=book_path,
+            warnings=warnings,
+        )
+        doc_id = parsed["doc_id"]
+        doc_type = parsed["doc_type"]
+        title_cn = parsed["title_cn"]
+        title_dict = parsed["title_dict"]
+        doc_lang_primary = parsed["lang_primary"]
+        tw_attached_lines += int(parsed["tw_attached_lines"])
 
         doc_meta = {
             "elmo_book_id": book_id,
@@ -240,145 +431,36 @@ def extract_elmo_scripts(
         sec_rows: list[tuple[Any, ...]] = []
         unit_rows: list[tuple[Any, ...]] = []
 
-        for ci, ch in enumerate(book_data.get("ch", [])):
-            ch_t = ch.get("t") or [f"Chapter {ci + 1}"]
-            ch_titles = {
-                SLOT_LANGS[i]: ch_t[i]
-                for i in range(min(len(ch_t), 4))
-                if isinstance(ch_t[i], str) and ch_t[i].strip()
-            }
-            ch_title_cn = ch_titles.get("cn") or ch_titles.get("en") or f"Chapter {ci + 1}"
-            sec_id = f"{doc_id}:ch{ci:03d}"
-
-            # 保留文本定位与 CG 引用指针（仅记录相对路径，不加载二进制）
-            sec_meta: dict[str, Any] = {}
-            if ch.get("src") is not None:
-                sec_meta["src"] = ch["src"]
-            if ch.get("no") is not None:
-                sec_meta["no"] = ch["no"]
-            if ch.get("d") is not None:
-                sec_meta["d"] = ch["d"]
-            sc_val = ch.get("sc")
-            if isinstance(sc_val, dict):
-                refs = sorted({str(v).strip() for v in sc_val.values() if str(v or "").strip()})
-                if refs:
-                    sec_meta["cg_refs"] = refs
-            elif isinstance(sc_val, list):
-                refs = sorted({str(v).strip() for v in sc_val if str(v or "").strip()})
-                if refs:
-                    sec_meta["cg_refs"] = refs
-
+        for sec in parsed["sections"]:
+            sec_id = sec["section_id"]
             sec_rows.append(
                 (
                     sec_id,
                     doc_id,
                     None,
-                    ci + 1,
-                    ch_title_cn,
-                    json.dumps(ch_titles, ensure_ascii=False),
-                    f"{book_id}#ch{ci}",
-                    json.dumps(sec_meta, ensure_ascii=False),
+                    sec["section_order"],
+                    sec["title_cn"],
+                    json.dumps(sec["title_json"], ensure_ascii=False),
+                    sec["source_ref"],
+                    json.dumps(sec["meta"], ensure_ascii=False),
                 )
             )
             total_secs += 1
-
-            sp_table: list[list[str]] = ch.get("sp") or []
-            tw_ch = tw_map.get(str(ci), {}) if isinstance(tw_map, dict) else {}
-            lines = ch.get("l") or []
-
-            for li, row in enumerate(lines):
-                if not isinstance(row, list) or len(row) < 4:
-                    warnings.warn(
-                        "elmo_scripts",
-                        "malformed_line_row",
-                        f"{book_id} ch{ci} line{li} 结构异常",
-                        source_path=str(book_path),
-                    )
-                    continue
-
-                sp_idx = row[0]
-                flag = int(row[1]) if len(row) > 1 and row[1] is not None else 0
-
-                speaker_raw: str | None = None
-                entity_id: str | None = None
-                if isinstance(sp_idx, int) and sp_idx >= 0 and sp_idx < len(sp_table):
-                    sp_entry = sp_table[sp_idx]
-                    if isinstance(sp_entry, list):
-                        for s_slot in PRIMARY_SLOT_ORDER:
-                            if s_slot < len(sp_entry) and (sp_entry[s_slot] or "").strip():
-                                speaker_raw = str(sp_entry[s_slot]).strip()
-                                break
-                        for cand in sp_entry:
-                            if isinstance(cand, str) and cand.strip():
-                                eid = unambiguous_alias_map.get(_normalize_alias_key(cand))
-                                if eid:
-                                    entity_id = eid
-                                    break
-                elif isinstance(sp_idx, int) and sp_idx != -1:
-                    warnings.warn(
-                        "elmo_scripts",
-                        "unexpected_speaker_index",
-                        f"{book_id} ch{ci} line{li} 异常说话人下标 {sp_idx}",
-                        source_path=str(book_path),
-                    )
-
-                if flag == 1:
-                    unit_type = "choice"
-                elif flag == 2:
-                    unit_type = "battle"
-                elif sp_idx == -1:
-                    unit_type = "narration"
-                else:
-                    unit_type = "dialogue"
-
-                choice_target: int | None = None
-                if len(row) > 6 and row[6] is not None:
-                    try:
-                        choice_target = int(row[6])
-                    except (TypeError, ValueError):
-                        choice_target = None
-
-                # [en, cn, ja, ko] 对应 row[2..5]
-                slot_texts: dict[str, str] = {}
-                for offset, lc in enumerate(SLOT_LANGS):
-                    col = 2 + offset
-                    if col < len(row) and isinstance(row[col], str) and row[col] != "":
-                        slot_texts[lc] = row[col]
-
-                if not slot_texts:
-                    warnings.warn(
-                        "elmo_scripts",
-                        "empty_script_line",
-                        f"{book_id} ch{ci} line{li} 四语槽位均为空",
-                        source_path=str(book_path),
-                    )
-                    continue
-
-                p_lc = next(
-                    (SLOT_LANGS[s] for s in PRIMARY_SLOT_ORDER if SLOT_LANGS[s] in slot_texts),
-                    next(iter(slot_texts.keys())),
-                )
-                text_primary = slot_texts[p_lc]
-                translations = {lc: val for lc, val in slot_texts.items() if lc != p_lc}
-                if isinstance(tw_ch, dict) and str(li) in tw_ch and tw_ch[str(li)]:
-                    translations["tw"] = str(tw_ch[str(li)])
-                    tw_attached_lines += 1
-
-                record_id = f"{work}:{category}:{book_slug}:ch{ci:03d}:u{li:05d}"
+            for u in sec["units"]:
                 unit_rows.append(
                     (
-                        record_id,
+                        u["record_id"],
                         doc_id,
                         sec_id,
-                        li + 1,
-                        unit_type,
-                        speaker_raw,
-                        entity_id,
-                        choice_target,
-                        _lang_iso(p_lc),
-                        text_primary,
-                        json.dumps(translations, ensure_ascii=False),
-                        year_hint,
+                        u["unit_order"],
+                        u["unit_type"],
+                        u["speaker_raw"],
+                        u["entity_id"],
+                        u["choice_target_order"],
+                        u["lang_primary"],
+                        u["text_primary"],
+                        json.dumps(u["translations"], ensure_ascii=False),
+                        u["story_year_hint"],
                         10,
                         "active",
                         None,

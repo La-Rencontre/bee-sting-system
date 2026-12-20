@@ -21,6 +21,7 @@ import yaml
 from PIL import Image
 
 from gfl_compiler.db.sqlite_store import append_changelog, extract_first_json, sha256_file
+from gfl_engine.ingest.incremental_p1 import resolve_space_index_p1_path
 
 IMAGE_EXTS = frozenset({".webp", ".png", ".jpg", ".jpeg", ".gif", ".bmp"})
 
@@ -48,6 +49,38 @@ APPROVED_FULL_DIRS: tuple[str, ...] = (
     "site/ncmedia/art/cpt08",
     "site/ncmedia/art/sg",
     "site/theater/img/g1/crop",
+)
+
+# 经人工审签但按规则筛选入库的 3 个目录（白名单/去重后纳入，不属于新增未知目录）
+APPROVED_FILTERED_DIRS: tuple[str, ...] = (
+    "site/heights/art",
+    "site/img/bg",
+    "site/img/g2cg",
+)
+
+# 已审计确认为非剧情媒体 / 缩略图 / UI / 3D 骨架噪声目录（精确或前缀匹配）
+EXCLUDED_NOISE_MEDIA_EXACT: frozenset[str] = frozenset(
+    {
+        "site/dorm3d",
+        "site/img/art",
+        "site/img/doll/cd",
+        "site/img/doll/gameart",
+        "site/img/enemy",
+        "site/img/enemy/g1",
+        "site/img/g1cc",
+        "site/img/nc-portrait",
+        "site/img/tiers",
+        "site/img/weapon",
+    }
+)
+EXCLUDED_NOISE_MEDIA_PREFIXES: tuple[str, ...] = (
+    "site/img/thumb",
+    "site/heights",
+    "site/icons",
+    "site/img/comics",
+    "site/theater/pose-studio",
+    "site/theater/spine",
+    "site/world",
 )
 
 # #4 site/heights/art 仅保留 portrait 未收录的 3 张独有人物全身立绘
@@ -1987,11 +2020,14 @@ def ingest_elmo_media(
     update_p1_facets: bool = True,
     copy_files: bool = True,
     manual_anchors_path: Path | None = None,
+    index_p1_path: Path | None = None,
+    space_id: str | None = None,
 ) -> dict[str, Any]:
     """将审签名单图片无损落盘到 media/ 并幂等写入 ledger.db、media_manifest.json 与 P1 facets。"""
     elmo_root = elmo_root.resolve()
     cartridge_dir = cartridge_dir.resolve()
     ledger_path = cartridge_dir / "ledger.db"
+    eff_index_p1 = resolve_space_index_p1_path(cartridge_dir, index_p1_path)
     if not ledger_path.exists():
         raise FileNotFoundError(f"目标卡带账本不存在: {ledger_path}")
 
@@ -2205,7 +2241,7 @@ def ingest_elmo_media(
 
         p1_res = {"chunks_updated": 0}
         if update_p1_facets:
-            p1_res = _update_p1_chunk_facets(cartridge_dir / "index_p1.db", lconn, bound_for_p1)
+            p1_res = _update_p1_chunk_facets(eff_index_p1, lconn, bound_for_p1)
 
         total_media_rows = int(lconn.execute("SELECT COUNT(*) FROM media_assets").fetchone()[0])
         leak_media_rows = int(
@@ -2220,9 +2256,12 @@ def ingest_elmo_media(
     finally:
         lconn.close()
 
+    eff_space_id = space_id or (
+        "official_canon" if cartridge_dir.name == "data" else cartridge_dir.name
+    )
     media_manifest = {
         "schema_version": "2.0",
-        "space_id": cartridge_dir.name,
+        "space_id": eff_space_id,
         "built_at": _utc_now_iso(),
         "total_assets": len(manifest_assets),
         "unique_blobs": len(seen_blobs),
@@ -2235,11 +2274,12 @@ def ingest_elmo_media(
         json.dumps(media_manifest, ensure_ascii=False, indent=2), encoding="utf-8"
     )
 
-    _refresh_cartridge_manifest(
-        cartridge_dir,
-        media_manifest_path=media_manifest_path,
-        total_elmo_assets=elmo_media_rows,
-    )
+    if (cartridge_dir / "manifest.json").exists() or cartridge_dir.name != "data":
+        _refresh_cartridge_manifest(
+            cartridge_dir,
+            media_manifest_path=media_manifest_path,
+            total_elmo_assets=elmo_media_rows,
+        )
 
     return {
         "schema_migrated": migrated,

@@ -175,7 +175,7 @@ def create_mcp_server(
         works: list[str] | None = None,
         entity_ids: list[str] | None = None,
         spaces: list[str] | None = None,
-        canon_max_tier: int = 30,
+        canon_max_tier: int = 50,
         year_min: int | None = None,
         year_max: int | None = None,
         limit: int = 8,
@@ -213,7 +213,7 @@ def create_mcp_server(
     def brief_lore(
         query: str,
         works: list[str] | None = None,
-        canon_max_tier: int = 30,
+        canon_max_tier: int = 50,
         max_sections: int = 5,
         quotes_per_section: int = 2,
         max_tokens: int = 3500,

@@ -23,7 +23,10 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from gfl_compiler.db.sqlite_store import append_changelog, init_ledger_db, utc_now_iso
 from gfl_compiler.extractors.elmo_scripts import _normalize_alias_key
-from gfl_engine.ingest.incremental_p1 import apply_ledger_and_p1_delta
+from gfl_engine.ingest.incremental_p1 import (
+    apply_ledger_and_p1_delta,
+    resolve_space_index_p1_path,
+)
 from gfl_engine.ingest.schema import (
     FLEXIBLE_DOC_TYPES,
     STRICT_DOC_TYPES,
@@ -640,6 +643,7 @@ def apply_three_axis_and_stage(
     run_dir: Path,
     proposal: ThreeAxisEnrichmentProposal,
     workspace_dir: Path,
+    index_p1_path: Path | None = None,
     config_dir: Path | None = None,
     approve: bool = False,
     allow_official_canon: bool = False,
@@ -659,7 +663,12 @@ def apply_three_axis_and_stage(
         )
 
     ledger_path = wdir / "ledger.db"
-    index_path = wdir / "index_p1.db"
+    index_path = resolve_space_index_p1_path(wdir, index_p1_path)
+    if _is_official_canon_path(index_path.parent) and not allow_official_canon:
+        raise PermissionError(
+            f"禁止直接写入只读官方卡带索引: {index_path}"
+            "（请使用工作态路径或显式 --allow-official-canon）"
+        )
 
     # 加载 scan 阶段导出的 candidates.json 与 diff_report.json
     candidates_path = rdir / "candidates.json"
@@ -696,6 +705,8 @@ def apply_three_axis_and_stage(
 
     diff_preview = {
         "workspace_dir": str(wdir),
+        "ledger_path": str(ledger_path),
+        "index_p1_path": str(index_path),
         "config_dir": str(Path(config_dir).resolve()) if config_dir else None,
         "staged_doc_ids": touched_doc_ids,
         "entities_to_upsert": [e.entity_id for e in proposal.entities],
@@ -1063,6 +1074,7 @@ def apply_three_axis_and_stage(
         tag_registry_path=(
             tag_registry_path if (tag_registry_path and tag_registry_path.exists()) else None
         ),
+        index_p1_path=index_path,
         force=False,
     )
 
@@ -1086,6 +1098,8 @@ def apply_three_axis_and_stage(
         "generated_at": utc_now_iso(),
         "run_id": proposal.run_id,
         "workspace_dir": str(wdir),
+        "ledger_path": str(ledger_path),
+        "index_p1_path": str(index_path),
         "backup_dir": str(backup_dir),
         "delta": manifest.model_dump(mode="json"),
         "three_axis_applied": {

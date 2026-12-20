@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 
 from gfl_compiler.m3.llm_runner import create_llm_runner
@@ -22,8 +23,25 @@ from gfl_compiler.m3.telemetry import BudgetGuard, LiveStatusBoard
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
+def _load_local_dotenv(repo_root: Path) -> None:
+    """将本地 .env 注入当前进程环境变量（仅填充未设置键，严禁回显明文）。"""
+    env_path = repo_root / ".env"
+    if not env_path.is_file():
+        return
+    for raw in env_path.read_text(encoding="utf-8").splitlines():
+        ln = raw.strip()
+        if not ln or ln.startswith("#") or "=" not in ln:
+            continue
+        k, v = ln.split("=", 1)
+        key = k.strip()
+        val = v.strip().strip('"').strip("'")
+        if key and val:
+            os.environ.setdefault(key, val)
+
+
 def main() -> None:
     """无人值守顺序执行 M3 全流水线并导出运行报告。"""
+    _load_local_dotenv(REPO_ROOT)
     parser = argparse.ArgumentParser(description="[WO-06 / 2B-2] M3 多后端统一编译编排器")
     parser.add_argument(
         "--llm-backend",
@@ -39,10 +57,36 @@ def main() -> None:
         default=None,
         help="Vertex AI 服务账号凭证 JSON 路径（留空则使用 GOOGLE_APPLICATION_CREDENTIALS）",
     )
-    parser.add_argument("--primary-model", type=str, default=None)
+    parser.add_argument(
+        "--primary-model",
+        "--model",
+        dest="primary_model",
+        type=str,
+        default=None,
+        help="主力模型名称（如 deepseek-flash / gemini-2.5-pro）",
+    )
     parser.add_argument("--fast-model", type=str, default=None)
     parser.add_argument("--location", type=str, default="global")
-    parser.add_argument("--max-workers", type=int, default=12)
+    parser.add_argument(
+        "--max-workers",
+        "--max-concurrency",
+        dest="max_workers",
+        type=int,
+        default=12,
+        help="Stage 1/2 并发度上限",
+    )
+    parser.add_argument(
+        "--timeout-sec",
+        type=float,
+        default=300.0,
+        help="单次 LLM 请求读超时秒数（思考模式建议 240–300）",
+    )
+    parser.add_argument(
+        "--max-tokens",
+        type=int,
+        default=None,
+        help="可选覆盖最小 max_tokens（DeepSeek 思考模式默认 >= 32768）",
+    )
     parser.add_argument(
         "--max-budget-usd",
         type=float,
@@ -50,17 +94,39 @@ def main() -> None:
         help="显式预算硬顶（美元），替代旧版硬编码阈值",
     )
     parser.add_argument("--soft-budget-ratio", type=float, default=0.85)
+    parser.add_argument("--cost-ledger", type=Path, default=None)
+    parser.add_argument("--ledger", type=Path, default=REPO_ROOT / "data" / "ledger.db")
+    parser.add_argument(
+        "--index-p1", type=Path, default=REPO_ROOT / "data" / "derived" / "index_p1.db"
+    )
+    parser.add_argument(
+        "--enrichments",
+        type=Path,
+        default=REPO_ROOT / "data" / "enrichments" / "enrichments.db",
+    )
+    parser.add_argument(
+        "--hipporag-out-dir",
+        type=Path,
+        default=REPO_ROOT / "data" / "derived" / "hipporag",
+    )
     parser.add_argument("--offline-mode", choices=("export", "import"), default="export")
     parser.add_argument("--offline-requests", type=Path, default=None)
     parser.add_argument("--offline-responses", type=Path, default=None)
     parser.add_argument("--dry-run", action="store_true", help="仅预估 Token 与成本，零调用零写库")
+    parser.add_argument("--skip-phase0", action="store_true")
     parser.add_argument("--skip-stage3", action="store_true")
+    parser.add_argument("--skip-stage4", action="store_true")
     args = parser.parse_args()
 
     hard_usd = max(0.01, float(args.max_budget_usd))
     soft_usd = round(hard_usd * float(args.soft_budget_ratio), 4)
+    default_cost_ledger = (
+        REPO_ROOT / "data" / "derived" / "vertex_cost_ledger.jsonl"
+        if args.llm_backend == "vertex"
+        else REPO_ROOT / "data" / "derived" / "llm_cost_ledger.jsonl"
+    )
     budget = BudgetGuard(
-        ledger_path=REPO_ROOT / "data" / "derived" / "vertex_cost_ledger.jsonl",
+        ledger_path=args.cost_ledger or default_cost_ledger,
         repo_root=REPO_ROOT,
         soft_usd=soft_usd,
         hard_usd=hard_usd,
@@ -80,7 +146,9 @@ def main() -> None:
         api_key=args.api_key,
         credentials_path=args.credentials,
         location=args.location,
+        timeout_sec=args.timeout_sec,
         max_concurrency=args.max_workers,
+        min_max_tokens=args.max_tokens,
         offline_mode=args.offline_mode,
         requests_jsonl_path=args.offline_requests,
         responses_jsonl_path=args.offline_responses,
@@ -94,6 +162,9 @@ def main() -> None:
             budget=budget,
             board=board,
             dry_run=True,
+            index_path=args.index_p1,
+            enrich_path=args.enrichments,
+            ledger_path=args.ledger,
         )
         s2_est = run_stage2(
             repo_root=REPO_ROOT,
@@ -101,6 +172,10 @@ def main() -> None:
             budget=budget,
             board=board,
             dry_run=True,
+            index_path=args.index_p1,
+            ledger_path=args.ledger,
+            enrich_path=args.enrichments,
+            hipporag_out_dir=args.hipporag_out_dir,
         )
         print(
             json.dumps(
@@ -111,7 +186,11 @@ def main() -> None:
         )
         return
 
-    p0 = run_phase0_sync(repo_root=REPO_ROOT)
+    p0 = (
+        {"status": "SKIPPED_BY_FLAG"}
+        if args.skip_phase0
+        else run_phase0_sync(repo_root=REPO_ROOT)
+    )
 
     s1 = run_stage1(
         repo_root=REPO_ROOT,
@@ -119,6 +198,9 @@ def main() -> None:
         budget=budget,
         board=board,
         max_workers=args.max_workers,
+        index_path=args.index_p1,
+        enrich_path=args.enrichments,
+        ledger_path=args.ledger,
     )
 
     if budget.can_spend_more():
@@ -128,6 +210,10 @@ def main() -> None:
             budget=budget,
             board=board,
             max_workers=args.max_workers,
+            index_path=args.index_p1,
+            ledger_path=args.ledger,
+            enrich_path=args.enrichments,
+            hipporag_out_dir=args.hipporag_out_dir,
         )
     else:
         s2 = {"status": "SKIPPED_BUDGET_HARD_STOP"}
@@ -141,12 +227,15 @@ def main() -> None:
             board=board,
         )
 
-    s4 = run_stage4(
-        repo_root=REPO_ROOT,
-        budget=budget,
-        board=board,
-        stage3_result=s3,
-    )
+    if args.skip_stage4:
+        s4 = {"status": "SKIPPED_BY_FLAG"}
+    else:
+        s4 = run_stage4(
+            repo_root=REPO_ROOT,
+            budget=budget,
+            board=board,
+            stage3_result=s3,
+        )
 
     summary = {
         "phase0": p0,

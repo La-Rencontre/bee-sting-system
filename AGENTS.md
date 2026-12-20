@@ -1,8 +1,8 @@
 <!-- GFL_SKELETON_META
 bound_schema_version: 2.0
-bound_ledger_seq_id: 26
+bound_ledger_seq_id: 100
 bound_tag_registry_version: 2.0
-skeleton_built_ver: 2026.12.19-wo11
+skeleton_built_ver: 2026.12.20-wo11
 -->
 
 # AGENTS.md — 《少女前线》高可信考据全局静态缓存骨架
@@ -140,15 +140,15 @@ skeleton_built_ver: 2026.12.19-wo11
 ## 板块 C：1905–2112 全系列跨作完整宏观编年史骨架
 
 ### C.1 官方静态卡带现存卷宗规模分布
-当前只读静态官方卡带合计 **40,298 条原生切片（约 22,012,826 字）**，覆盖四作正史、设定集与隔离解包库：
+当前只读静态官方卡带合计 **41,973 条原生切片（约 22,633,174 字）**，覆盖四作正史、设定集与隔离解包库：
 | 作品标识 (`work`) | 切片总数 | 总字符规模 | 作品范畴与时间跨度 |
 | --- | ---: | ---: | --- |
-| `gfl1` | 14,503 | 6,788,372 | 《少女前线》主线 / 大型活动 / 人形与势力档案（2062–2064+） |
-| `gfl2` | 14,086 | 8,203,225 | 《少前2：追放》主线 / 活动 / 尘烟记录 / 个人档案（约2074–2075） |
-| `nc` | 6,718 | 3,733,867 | 《云图计划》麦戈拉扇区主线 / 心智投影档案（2060–2063映射线） |
+| `gfl2` | 15,406 | 8,764,797 | 《少前2：追放》主线 / 活动 / 尘烟记录 / 个人档案（约2074–2075） |
+| `gfl1` | 14,810 | 6,833,004 | 《少女前线》主线 / 大型活动 / 人形与势力档案（2062–2064+） |
+| `nc` | 6,739 | 3,737,858 | 《云图计划》麦戈拉扇区主线 / 心智投影档案（2060–2063映射线） |
 | `leak` | 2,466 | 1,966,785 | 隔离态内部解包废案 / 早期草稿 / 53张战役态势图解析 |
 | `rc` | 1,380 | 579,708 | 《逆向坍塌：面包房行动》全主线与29卷机密文件（2078–2112） |
-| `artbook` | 960 | 615,190 | 官方公式设定集（1/2/3）与机密文件视觉OCR精排版 |
+| `artbook` | 987 | 625,343 | 官方公式设定集（1/2/3）与机密文件视觉OCR精排版 |
 | `bakery_legacy` | 172 | 125,001 | 2013原版《面包房少女》剧本与10节机密文件 |
 | `fc` | 13 | 678 | 《少女前线：火控》等官方外传世界观辞典 |
 
@@ -186,11 +186,15 @@ skeleton_built_ver: 2026.12.19-wo11
 - **2089–2097（第一次罗南战争与《逆向坍塌：面包房行动》）**：2089.9“斩蛇”开战；**2092.12** 北高加索爆发**“面包房行动”**（TASA 特工蒙德护送洁芙缇穿越红区、斯克梅特基地与狐狸小队，在回溯时间线、诺耶露/黎格、MID 与贝利亚博弈中突围）；2094.7“火绒草”停火，2097 支线完成抗伯劳血清。
 - **2112**：蛰伏积怨引爆**第二次罗南战争**。
 
+#### 增量更新编年补录（三轴动态吸收）
+- **2075（直播重连世界海）**：2075年支线活动：卡萝（原MDR）受可露凯委托，携芙洛伦、哈卜茜与琳德前往刻赤市奥普克海岸潜入旧网欧洲六号黑海根服务器。
+- **2075（天命终轨·上篇）**：2075年主线第29章：指挥官重逢已更名“莉丝贝特”并任国安局参事助理的原 Kar98k（及其备用娇小素体小卡尔）与国安局参事魏丝·阿尔伯特。
+
 ---
 
 ## 板块 D：高信噪比跨作核心实体别名对照表（与 `config/entity_equivalences.yaml` 对齐版）
 
-> **只读自动等价并联说明**：`gfl_engine` 已加载 `config/entity_equivalences.yaml`（26 组分裂实体 + `克鲁格` 分类纠偏）。调用 `resolve_entities`、`browse_catalog(axis="entity")`、`search_lore(entity_ids=...)` 与 `list_open_cases(entity_id=...)` 时，**仅传单侧名称即可自动并联双侧 ID**；下表亦严格区分 `路易•休谟` 与“亚瑟·休谟”、`char:noylu`（诺耶露）与 `doll:rc_lige`（黎格/Liga）。
+> **只读自动等价并联说明**：`gfl_engine` 已加载 `config/entity_equivalences.yaml`（28 组分裂实体 + `克鲁格` 分类纠偏）。调用 `resolve_entities`、`browse_catalog(axis="entity")`、`search_lore(entity_ids=...)` 与 `list_open_cases(entity_id=...)` 时，**仅传单侧名称即可自动并联双侧 ID**；下表亦严格区分 `路易•休谟` 与“亚瑟·休谟”、`char:noylu`（诺耶露）与 `doll:rc_lige`（黎格/Liga）。
 
 ### D.1 AR 小队、404 小队与忤逆小队（主线机动精锐）
 | 主实体 ID (`entity_id`) | 规范中文名 | 高信噪比跨作别名/枪名映射 | 势力归属与跨作定位 |
@@ -265,7 +269,7 @@ skeleton_built_ver: 2026.12.19-wo11
 | `person:person-破坏者` | 破坏者 | Destroyer | 铁血爆破专家精英，后期获协议收编 |
 | `person:person-安娜` | 安娜 | 安冬妮娜 / Antonina / Anna | 42LAB高级安全研究员安冬妮娜，《云图计划》技术骨干 |
 | `doll:nc_croque` | 克罗琦 | Croque | 42LAB工程首席克罗琦，《云图》绿洲守护主力 |
-| `person:person-卡萝` | 卡萝 | Kuro | 《云图》流亡者网络主播，亦在后期提及 |
+| `person:person-卡萝` | 卡萝 | 阈限风暴 / MDR / Kuro | 《云图》流亡者网络主播，亦在后期提及（等价并联：`person:person-MDR`） |
 | `person:person-芙洛伦` | 芙洛伦 | PA-15 / Florence | 前医疗人形PA-15，《云图》与《追放》均有登场（等价并联：`person:person-PA-15`） |
 | `person:person-琳德` | 琳德 | AA-12 / Lind | 糖分依赖症人形AA-12，《云图》与《追放》登场（等价并联：`person:person-AA-12`） |
 | `person:person-兰汀` | 兰汀 | Lentine | 《云图》麦戈拉多扇区关键角色 |
@@ -326,7 +330,7 @@ skeleton_built_ver: 2026.12.19-wo11
 ### E.2 Agentic RAG 场景 → 推荐工具与 `query_intent` 速查表
 | 考据问题类型 | 推荐首调工具序列 | 首选 `mode` / `query_intent` 与注意事项 |
 | --- | --- | --- |
-| 人物跨作更名/弧光追踪 | `resolve_entities` → `browse_catalog(axis="entity")` → `search_lore` → `fetch_context(include_translations=True)` | `hybrid` + `entity_relation`，引擎已自动等价展开 26 组单侧输入 |
+| 人物跨作更名/弧光追踪 | `resolve_entities` → `browse_catalog(axis="entity")` → `search_lore` → `fetch_context(include_translations=True)` | `hybrid` + `entity_relation`，引擎已自动等价展开 28 组单侧输入 |
 | 宏观战役/年表因果链 | `browse_catalog(axis="time")` + `browse_catalog(axis="work", node_level="doc")` → `list_open_cases` → `search_lore` | 宏观背景用 `macro_summary`，暗线关联用 `graph` / `entity_relation` 并追踪 `graph_paths` |
 | 精确台词核验与多语纠偏 | `search_lore(mode="hybrid", query_intent="factual_detail")` → `fetch_context(include_translations=True)` | 默认与多词查询用 `hybrid`（**严禁把多词概念描述传给 `lexical`**）；仅需字面精确核对或阴性验证单个专名、编号、逐字原句时，由 LLM 自主决定是否调用 `lexical`，遇外文术语用 `cross_lingual` |
 | 吃书修订/VLM 情报图对比 | `search_lore`（检视 `retcon_alerts` 与 `quarantine_hits`）→ `fetch_context`（含 `media_asset_detail`） | 默认 `canon_max_tier=30` 防噪声；需对照隔离区废案、53 张情报图（`tier=40`）或私有笔记（`tier=50`）时，LLM 自主调高 `canon_max_tier` 读取，严禁为此中断向用户请示，答复中标注信源层级并分栏呈现 |
